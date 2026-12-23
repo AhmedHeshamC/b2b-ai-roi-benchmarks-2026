@@ -41,7 +41,7 @@ A flat CSV summary combining all four verticals is maintained in [`benchmarks/su
 ## Disclaimers & Trademark Notice
 
 - **Illustrative Benchmarks Only (Not Professional Advice):** All figures in this repository are illustrative US B2B industry planning ranges published strictly for educational and informational modeling **as-is with no warranty**. Nothing in this repository constitutes legal, CPA/audit, actuarial, insurance, security-certification, or financial advice.
-- **Independent Resource & Trademarks:** This repository is an independent open-data project and is not affiliated with, sponsored, or endorsed by AICPA, OWASP Foundation, Guidewire, Duck Creek, Vanta, Drata, SAP, Oracle NetSuite, Epicor, or any third-party vendor. AICPA®, SOC for Service Organizations, OWASP®, and all other product or company names belong to their respective trademark owners.
+- **Independent Resource & Trademarks:** This repository is an independent open-data project and is not affiliated with, sponsored, or endorsed by AICPA, OWASP Foundation, Guidewire, Duck Creek, Vanta, Drata, SAP, Oracle NetSuite, Epicor, or any third-party vendor. AICPA®, SOC for Service Organizations, OWASP®, and all other product or company trademarks belong to their respective owners.
 
 ## License
 

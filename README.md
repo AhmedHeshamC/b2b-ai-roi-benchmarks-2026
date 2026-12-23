@@ -1,0 +1,43 @@
+# 2026 US B2B AI ROI & Cost Benchmarks (Open JSON & CSV Datasets)
+
+Open-source, structured **2026 US B2B operational cost & AI ROI reference datasets** (`JSON` + `CSV`, zero dependencies) covering four high-budget enterprise workflow categories:
+
+| Category | Dataset File | Key 2026 US Benchmark | Free Interactive Calculator |
+| :--- | :--- | :--- | :--- |
+| **US P&C Insurance FNOL Voice AI** | [`benchmarks/fnol_us_pc_2026.json`](benchmarks/fnol_us_pc_2026.json) | `12.3 min` human vs. `5.8 min` Voice AI intake · `40%–60%` cost-per-claim drop · `65%–80%` routine containment | [FNOLAgent.com](https://fnolagent.com/) ([Embed](https://fnolagent.com/embed/)) |
+| **US Startup SOC 2 Type I / II Audits** | [`benchmarks/soc2_us_startup_2026.json`](benchmarks/soc2_us_startup_2026.json) | `$24k–$41k` Seed vs. `$45k–$81k` Series A all-in cash · `60%–75%` fewer engineering hours with AI evidence automation | [SOC2Agent.net](https://soc2agent.net/) ([Embed](https://soc2agent.net/embed/)) |
+| **Commercial Legal Contract Redlining** | [`benchmarks/contract_redline_clm_2026.json`](benchmarks/contract_redline_clm_2026.json) | `$2,200–$4,800` outside counsel vs. `$180–$340` AI-assisted in-house MSA review · `40%–60%` faster review cycle | [RedlineAgent.net](https://redlineagent.net/) ([Embed](https://redlineagent.net/embed/)) |
+| **Manufacturing & Procurement RFQ AI** | [`benchmarks/procurement_rfq_ai_2026.json`](benchmarks/procurement_rfq_ai_2026.json) | `2–5` buyer hours saved per RFQ · `3.0–4.5` competitive bids per order · `2.0%–5.0%` unit-price compression | [RFQAgent.net](https://rfqagent.net/) ([Embed](https://rfqagent.net/embed/)) |
+
+> **Companion AI Agent Security Datasets & Interactive Tools:**
+> - **OWASP MCP Top 10 Policies & Offline Validator:** [`owasp-mcp-security-policies`](https://github.com/AhmedHeshamC/owasp-mcp-security-policies)
+> - **Interactive OWASP MCP Security Auditor:** [ModelContextGuard.com](https://modelcontextguard.com/)
+> - **AI Agent Tool-Call Blast Radius & Policy Builder:** [ToolCallSecurity.com](https://toolcallsecurity.com/)
+
+---
+
+## Quick Usage & Local Validation (Python 3.10+, Zero External Dependencies)
+
+```bash
+# Validate all JSON datasets & CSV rollup alignment
+python3 scripts/validate_benchmarks.py
+
+# Run full Extreme-Prejudice adversarial test suite
+python3 tests/test_extreme_prejudice.py
+```
+
+## Dataset Schema
+
+Every JSON file under `benchmarks/` follows a consistent, strongly typed schema:
+- `dataset_id`, `year` (`2026`), `region` (`US`), `currency` (`USD`)
+- `interactive_calculator_url` & `embed_url`
+- `metrics[]`: array of benchmark objects (`id`, `label`, `unit`, `baseline_low`, `baseline_high`, `ai_low`, `ai_high`, `notes`)
+- `segments[]`: role/industry breakdown rows for quick ROI modeling
+
+## Reference Rollup
+
+A flat CSV summary combining all four verticals is maintained in [`benchmarks/summary_2026.csv`](benchmarks/summary_2026.csv) for immediate import into Excel, Google Sheets, pandas, or BI dashboards.
+
+## License
+
+MIT License — free to cite, fork, embed, or integrate into internal ROI models and B2B buying guides with attribution.

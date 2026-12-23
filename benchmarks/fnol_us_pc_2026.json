@@ -1,0 +1,53 @@
+{
+  "dataset_id": "fnol_us_pc_2026",
+  "title": "US P&C Insurance FNOL Voice & Chat AI ROI Benchmarks (2026)",
+  "year": 2026,
+  "region": "US",
+  "currency": "USD",
+  "interactive_calculator_url": "https://fnolagent.com/",
+  "embed_url": "https://fnolagent.com/embed/",
+  "guides": [
+    "https://fnolagent.com/fnol-voice-ai-benchmarks-2026/",
+    "https://fnolagent.com/auto-insurance-fnol-voice-ai-roi/",
+    "https://fnolagent.com/homeowners-property-fnol-ai-intake/",
+    "https://fnolagent.com/mga-tpa-fnol-cost-per-claim-benchmark/"
+  ],
+  "metrics": [
+    {
+      "id": "fnol_handle_time_minutes",
+      "label": "Average FNOL Intake Handle Time",
+      "unit": "minutes",
+      "baseline_low": 10.5,
+      "baseline_high": 14.5,
+      "ai_low": 4.8,
+      "ai_high": 6.8,
+      "notes": "2026 US P&C average ~12.3 min human call vs ~5.8 min deterministic Voice AI."
+    },
+    {
+      "id": "fnol_cost_per_call_usd",
+      "label": "Fully Loaded Cost Per Contained FNOL Call",
+      "unit": "USD",
+      "baseline_low": 11.0,
+      "baseline_high": 24.0,
+      "ai_low": 1.4,
+      "ai_high": 3.5,
+      "notes": "Includes rep wages, ACW, QA sampling, and after-hours/BPO overflow vs SaaS Voice AI."
+    },
+    {
+      "id": "routine_containment_pct",
+      "label": "Routine FNOL Containment Rate",
+      "unit": "percent",
+      "baseline_low": 0.0,
+      "baseline_high": 15.0,
+      "ai_low": 65.0,
+      "ai_high": 82.0,
+      "notes": "Highest on auto glass, tow, and minor property; severe injury routes immediately to human adjusters."
+    }
+  ],
+  "segments": [
+    {"segment": "Auto Glass & Roadside Tow", "ai_containment_pct": 88, "cost_drop_pct": 62},
+    {"segment": "Minor Auto Collision / Comp", "ai_containment_pct": 72, "cost_drop_pct": 52},
+    {"segment": "Homeowners Water / Hail CAT", "ai_containment_pct": 68, "cost_drop_pct": 48},
+    {"segment": "Workers' Comp FROI Intake", "ai_containment_pct": 74, "cost_drop_pct": 50}
+  ]
+}

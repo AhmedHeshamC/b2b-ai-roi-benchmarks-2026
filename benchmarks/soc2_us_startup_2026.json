@@ -1,0 +1,51 @@
+{
+  "dataset_id": "soc2_us_startup_2026",
+  "title": "US SaaS & AI Startup SOC 2 Type I / II Cost & Timeline Benchmarks (2026)",
+  "year": 2026,
+  "region": "US",
+  "currency": "USD",
+  "interactive_calculator_url": "https://soc2agent.net/",
+  "embed_url": "https://soc2agent.net/embed/",
+  "guides": [
+    "https://soc2agent.net/soc2-type-2-cost-breakdown-2026/",
+    "https://soc2agent.net/soc2-cost-seed-vs-series-a-startup/",
+    "https://soc2agent.net/vanta-drata-manual-soc2-cost-comparison/",
+    "https://soc2agent.net/soc2-type-1-vs-type-2-timeline/"
+  ],
+  "metrics": [
+    {
+      "id": "cpa_audit_fee_usd",
+      "label": "AICPA CPA Audit Fee (Type I + II / Type II)",
+      "unit": "USD",
+      "baseline_low": 18000.0,
+      "baseline_high": 45000.0,
+      "ai_low": 12000.0,
+      "ai_high": 32000.0,
+      "notes": "Clean automated evidence packs reduce CPA sampling and fieldwork surcharges."
+    },
+    {
+      "id": "internal_engineering_hours",
+      "label": "Internal Engineering & Ops Readiness Hours",
+      "unit": "hours",
+      "baseline_low": 220.0,
+      "baseline_high": 380.0,
+      "ai_low": 45.0,
+      "ai_high": 95.0,
+      "notes": "Continuous API evidence automation cuts manual screenshot collection by 60%–75%."
+    },
+    {
+      "id": "time_to_type1_weeks",
+      "label": "Time to SOC 2 Type I Audit-Ready",
+      "unit": "weeks",
+      "baseline_low": 16.0,
+      "baseline_high": 28.0,
+      "ai_low": 4.0,
+      "ai_high": 8.0,
+      "notes": "Fast Type I delivery unblocks active enterprise security reviews before Type II completes."
+    }
+  ],
+  "segments": [
+    {"segment": "Seed Startup (5-15 Staff, Security-Only)", "year1_cash_low_usd": 24000, "year1_cash_high_usd": 41000},
+    {"segment": "Series A Startup (25-75 Staff, 3 Criteria)", "year1_cash_low_usd": 45000, "year1_cash_high_usd": 81000}
+  ]
+}

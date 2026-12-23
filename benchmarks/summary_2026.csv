@@ -1,0 +1,13 @@
+dataset_id,metric_id,label,unit,baseline_low,baseline_high,ai_low,ai_high,calculator_url
+fnol_us_pc_2026,fnol_handle_time_minutes,Average FNOL Intake Handle Time,minutes,10.5,14.5,4.8,6.8,https://fnolagent.com/
+fnol_us_pc_2026,fnol_cost_per_call_usd,Fully Loaded Cost Per Contained FNOL Call,USD,11.0,24.0,1.4,3.5,https://fnolagent.com/
+fnol_us_pc_2026,routine_containment_pct,Routine FNOL Containment Rate,percent,0.0,15.0,65.0,82.0,https://fnolagent.com/
+soc2_us_startup_2026,cpa_audit_fee_usd,AICPA CPA Audit Fee (Type I + II / Type II),USD,18000.0,45000.0,12000.0,32000.0,https://soc2agent.net/
+soc2_us_startup_2026,internal_engineering_hours,Internal Engineering & Ops Readiness Hours,hours,220.0,380.0,45.0,95.0,https://soc2agent.net/
+soc2_us_startup_2026,time_to_type1_weeks,Time to SOC 2 Type I Audit-Ready,weeks,16.0,28.0,4.0,8.0,https://soc2agent.net/
+contract_redline_clm_2026,cost_per_msa_usd,Unit Review Cost Per Commercial MSA / DPA,USD,2200.0,4800.0,180.0,340.0,https://redlineagent.net/
+contract_redline_clm_2026,first_pass_turnaround_hours,First-Pass Contract Issue-Spotting Turnaround,hours,24.0,96.0,0.25,0.75,https://redlineagent.net/
+contract_redline_clm_2026,outside_counsel_spend_reduction_pct,Routine Outside-Counsel Spend Reduction,percent,0.0,10.0,25.0,38.0,https://redlineagent.net/
+procurement_rfq_ai_2026,buyer_hours_per_rfq,Manual Buyer / Estimator Hours Per RFQ,hours,2.5,5.5,0.4,1.1,https://rfqagent.net/
+procurement_rfq_ai_2026,competitive_bids_per_rfq,Competitive Supplier Bids Collected Per RFQ,bids,1.1,1.8,3.0,4.5,https://rfqagent.net/
+procurement_rfq_ai_2026,direct_material_price_savings_pct,Unit-Price Variance Savings on Addressable Spend,percent,0.0,1.0,2.0,5.0,https://rfqagent.net/

@@ -1,0 +1,51 @@
+{
+  "dataset_id": "procurement_rfq_ai_2026",
+  "title": "US Manufacturing & Procurement RFQ AI Automation Benchmarks (2026)",
+  "year": 2026,
+  "region": "US",
+  "currency": "USD",
+  "interactive_calculator_url": "https://rfqagent.net/",
+  "embed_url": "https://rfqagent.net/embed/",
+  "guides": [
+    "https://rfqagent.net/manufacturing-rfq-automation-guide/",
+    "https://rfqagent.net/cnc-sheet-metal-rfq-ai-automation/",
+    "https://rfqagent.net/bom-line-item-pdf-quote-extraction/",
+    "https://rfqagent.net/supplier-follow-up-automation-procurement/"
+  ],
+  "metrics": [
+    {
+      "id": "buyer_hours_per_rfq",
+      "label": "Manual Buyer / Estimator Hours Per RFQ",
+      "unit": "hours",
+      "baseline_low": 2.5,
+      "baseline_high": 5.5,
+      "ai_low": 0.4,
+      "ai_high": 1.1,
+      "notes": "Eliminates manual supplier email chasing, PDF quote re-keying, and UOM normalization."
+    },
+    {
+      "id": "competitive_bids_per_rfq",
+      "label": "Competitive Supplier Bids Collected Per RFQ",
+      "unit": "bids",
+      "baseline_low": 1.1,
+      "baseline_high": 1.8,
+      "ai_low": 3.0,
+      "ai_high": 4.5,
+      "notes": "Automated multi-bid RFQ dispatch prevents silent incumbent single-sourcing."
+    },
+    {
+      "id": "direct_material_price_savings_pct",
+      "label": "Unit-Price Variance Savings on Addressable Spend",
+      "unit": "percent",
+      "baseline_low": 0.0,
+      "baseline_high": 1.0,
+      "ai_low": 2.0,
+      "ai_high": 5.0,
+      "notes": "On $10M addressable direct spend, 2.5% compression yields $250,000 annual EBITDA gain."
+    }
+  ],
+  "segments": [
+    {"segment": "CNC & Sheet Metal Job Shops", "turnaround_before_hrs": 72, "turnaround_after_hrs": 8},
+    {"segment": "Industrial / MRO Distributors", "turnaround_before_hrs": 12, "turnaround_after_hrs": 0.5}
+  ]
+}

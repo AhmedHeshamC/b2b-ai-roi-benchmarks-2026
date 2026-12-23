@@ -1,0 +1,52 @@
+{
+  "dataset_id": "contract_redline_clm_2026",
+  "title": "US Commercial Legal Contract Redlining Cost & Velocity Benchmarks (2026)",
+  "year": 2026,
+  "region": "US",
+  "currency": "USD",
+  "interactive_calculator_url": "https://redlineagent.net/",
+  "embed_url": "https://redlineagent.net/embed/",
+  "guides": [
+    "https://redlineagent.net/saas-msa-redline-playbook/",
+    "https://redlineagent.net/ai-contract-redlining-roi-benchmarks/",
+    "https://redlineagent.net/vendor-nda-ai-redline-checklist/",
+    "https://redlineagent.net/in-house-legal-vs-outside-counsel-redline-cost/"
+  ],
+  "metrics": [
+    {
+      "id": "cost_per_msa_usd",
+      "label": "Unit Review Cost Per Commercial MSA / DPA",
+      "unit": "USD",
+      "baseline_low": 2200.0,
+      "baseline_high": 4800.0,
+      "ai_low": 180.0,
+      "ai_high": 340.0,
+      "notes": "Compares US outside law firm billing ($550–$950/hr) vs in-house counsel assisted by AI playbook."
+    },
+    {
+      "id": "first_pass_turnaround_hours",
+      "label": "First-Pass Contract Issue-Spotting Turnaround",
+      "unit": "hours",
+      "baseline_low": 24.0,
+      "baseline_high": 96.0,
+      "ai_low": 0.25,
+      "ai_high": 0.75,
+      "notes": "Licensed attorneys retain 100% final sign-off while eliminating manual clause hunting."
+    },
+    {
+      "id": "outside_counsel_spend_reduction_pct",
+      "label": "Routine Outside-Counsel Spend Reduction",
+      "unit": "percent",
+      "baseline_low": 0.0,
+      "baseline_high": 10.0,
+      "ai_low": 25.0,
+      "ai_high": 38.0,
+      "notes": "Largest savings occur on high-volume NDAs, vendor DPAs, and standard SaaS MSAs."
+    }
+  ],
+  "segments": [
+    {"segment": "Mutual / One-Way NDA", "manual_minutes": 45, "ai_assisted_minutes": 6},
+    {"segment": "Standard SaaS MSA (15-30 pages)", "manual_minutes": 240, "ai_assisted_minutes": 55},
+    {"segment": "Enterprise DPA & Security Addendum", "manual_minutes": 180, "ai_assisted_minutes": 40}
+  ]
+}

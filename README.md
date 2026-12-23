@@ -10,8 +10,8 @@ Open-source, structured **2026 US B2B operational cost & AI ROI reference datase
 | **Manufacturing & Procurement RFQ AI** | [`benchmarks/procurement_rfq_ai_2026.json`](benchmarks/procurement_rfq_ai_2026.json) | `2–5` buyer hours saved per RFQ · `3.0–4.5` competitive bids per order · `2.0%–5.0%` unit-price compression | [RFQAgent.net](https://rfqagent.net/) ([Embed](https://rfqagent.net/embed/)) |
 
 > **Companion AI Agent Security Datasets & Interactive Tools:**
-> - **OWASP MCP Top 10 Policies & Offline Validator:** [`owasp-mcp-security-policies`](https://github.com/AhmedHeshamC/owasp-mcp-security-policies)
-> - **Interactive OWASP MCP Security Auditor:** [ModelContextGuard.com](https://modelcontextguard.com/)
+> - **MCP Security Policy Pack & Offline Validator:** [`mcp-security-policy-pack`](https://github.com/AhmedHeshamC/mcp-security-policy-pack)
+> - **Interactive MCP Security Posture Auditor:** [ModelContextGuard.com](https://modelcontextguard.com/)
 > - **AI Agent Tool-Call Blast Radius & Policy Builder:** [ToolCallSecurity.com](https://toolcallsecurity.com/)
 
 ---
@@ -37,6 +37,11 @@ Every JSON file under `benchmarks/` follows a consistent, strongly typed schema:
 ## Reference Rollup
 
 A flat CSV summary combining all four verticals is maintained in [`benchmarks/summary_2026.csv`](benchmarks/summary_2026.csv) for immediate import into Excel, Google Sheets, pandas, or BI dashboards.
+
+## Disclaimers & Trademark Notice
+
+- **Illustrative Benchmarks Only (Not Professional Advice):** All figures in this repository are illustrative US B2B industry planning ranges published strictly for educational and informational modeling **as-is with no warranty**. Nothing in this repository constitutes legal, CPA/audit, actuarial, insurance, security-certification, or financial advice.
+- **Independent Resource & Trademarks:** This repository is an independent open-data project and is not affiliated with, sponsored, or endorsed by AICPA, OWASP Foundation, Guidewire, Duck Creek, Vanta, Drata, SAP, Oracle NetSuite, Epicor, or any third-party vendor. AICPA®, SOC for Service Organizations, OWASP®, and all other product or company names belong to their respective trademark owners.
 
 ## License
 

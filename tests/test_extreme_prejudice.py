@@ -36,7 +36,7 @@ def run_qa(check_live_links: bool = False) -> int:
 
     # 2. Hygiene & brand-isolation scan across all tracked text files
     for p in REPO_ROOT.rglob("*"):
-        if not p.is_file() or ".git" in p.parts or p.name == "test_extreme_prejudice.py":
+        if not p.is_file() or ".git" in p.parts or p.name == "test_extreme_prejudice.py" or p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".ico"}:
             continue
         txt = p.read_text(encoding="utf-8", errors="ignore")
         rel = str(p.relative_to(REPO_ROOT))
@@ -46,6 +46,57 @@ def run_qa(check_live_links: bool = False) -> int:
             fails.append(f"NON_USD_CURRENCY: {rel}")
         if LEAK_PAT.search(txt):
             fails.append(f"LEAK ({LEAK_PAT.search(txt).group(0)}): {rel}")
+
+    # 2b. GitHub Pages dark-slate portal integrity & 7-domain visual parity checks
+    for req_file in (".nojekyll", "index.html", "404.html", "og-card.png"):
+        if not (REPO_ROOT / req_file).is_file():
+            fails.append(f"MISSING_PAGES_ARTIFACT: {req_file}")
+    og_path = REPO_ROOT / "og-card.png"
+    if og_path.is_file() and not og_path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
+        fails.append("CORRUPT_OG_PNG_HEADER: og-card.png")
+    idx_path = REPO_ROOT / "index.html"
+    if idx_path.is_file():
+        idx_raw = idx_path.read_text(encoding="utf-8")
+        if "innerHTML" in idx_raw or "document.write" in idx_raw or "eval(" in idx_raw:
+            fails.append("XSS_SINK_IN_INDEX_HTML")
+        for must_tok in (
+            'rel="canonical" href="https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/"',
+            'property="og:image"',
+            'name="twitter:card"',
+            "--bg: #07090f",
+            "--surface: #0f1420",
+            "#38bdf8",
+            "#06b6d4",
+            "#10b981",
+            "#f59e0b",
+            "#6366f1",
+            "#a855f7",
+            "#14b8a6",
+            "https://kyascreening.com/",
+            "https://modelcontextguard.com/",
+            "https://toolcallsecurity.com/",
+            "https://fnolagent.com/",
+            "https://soc2agent.net/",
+            "https://redlineagent.net/",
+            "https://rfqagent.net/",
+            "Privacy Notice:",
+            "respective owners",
+        ):
+            if must_tok not in idx_raw:
+                fails.append(f"INDEX_MISSING_TOKEN: {must_tok}")
+        m_ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', idx_raw, re.S)
+        if not m_ld:
+            fails.append("INDEX_MISSING_JSONLD")
+        else:
+            try:
+                ld_obj = json.loads(m_ld.group(1))
+                if ld_obj.get("@type") != "DataCatalog":
+                    fails.append(f"INDEX_BAD_JSONLD_TYPE: {ld_obj.get('@type')}")
+            except Exception as exc:
+                fails.append(f"INDEX_INVALID_JSONLD: {exc}")
+    f404_path = REPO_ROOT / "404.html"
+    if f404_path.is_file() and "noindex" not in f404_path.read_text(encoding="utf-8").lower():
+        fails.append("404_HTML_MISSING_NOINDEX")
 
     # 3. Adversarial malformed dataset rejection tests
     sample = json.loads((REPO_ROOT / "benchmarks" / "fnol_us_pc_2026.json").read_text(encoding="utf-8"))

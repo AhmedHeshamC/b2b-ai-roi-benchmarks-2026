@@ -11,3 +11,6 @@ contract_redline_clm_2026,outside_counsel_spend_reduction_pct,Routine Outside-Co
 procurement_rfq_ai_2026,buyer_hours_per_rfq,Manual Buyer / Estimator Hours Per RFQ,hours,2.5,5.5,0.4,1.1,https://rfqagent.net/
 procurement_rfq_ai_2026,competitive_bids_per_rfq,Competitive Supplier Bids Collected Per RFQ,bids,1.1,1.8,3.0,4.5,https://rfqagent.net/
 procurement_rfq_ai_2026,direct_material_price_savings_pct,Unit-Price Variance Savings on Addressable Spend,percent,0.0,1.0,2.0,5.0,https://rfqagent.net/
+kya_agentic_payments_2026,agent_dispute_loss_bps,Autonomous Agent Unauthorized Spend & Dispute Loss Rate,bps,28.0,55.0,5.0,12.0,https://kyascreening.com/
+kya_agentic_payments_2026,manual_agent_review_cost_usd,Compliance Analyst Triage Cost Per Escalated Agent Flag,USD,14.0,26.0,1.8,4.5,https://kyascreening.com/
+kya_agentic_payments_2026,annual_kya_stack_tco_usd,Year-1 KYA Screening Infrastructure Total Cost of Ownership,USD,245000.0,370000.0,28000.0,75000.0,https://kyascreening.com/

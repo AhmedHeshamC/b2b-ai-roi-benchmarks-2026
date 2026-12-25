@@ -1,0 +1,54 @@
+{
+  "dataset_id": "kya_agentic_payments_2026",
+  "title": "US FinTech & Agentic Payments Know Your Agent (KYA) Screening Benchmarks (2026)",
+  "year": 2026,
+  "region": "US",
+  "currency": "USD",
+  "interactive_calculator_url": "https://kyascreening.com/",
+  "embed_url": "https://kyascreening.com/embed/",
+  "guides": [
+    "https://kyascreening.com/know-your-agent-kya-compliance-checklist/",
+    "https://kyascreening.com/x402-stablecoin-agent-payment-screening/",
+    "https://kyascreening.com/kya-vs-kyc-vs-kyb-fintech-architecture/",
+    "https://kyascreening.com/card-network-agent-pay-dispute-liability/",
+    "https://kyascreening.com/build-vs-buy-kya-screening-api-cost/"
+  ],
+  "metrics": [
+    {
+      "id": "agent_dispute_loss_bps",
+      "label": "Autonomous Agent Unauthorized Spend & Dispute Loss Rate",
+      "unit": "bps",
+      "baseline_low": 28.0,
+      "baseline_high": 55.0,
+      "ai_low": 5.0,
+      "ai_high": 12.0,
+      "notes": "Unscreened autonomous checkout/API spend vs cryptographic KYA principal mandate + velocity gates."
+    },
+    {
+      "id": "manual_agent_review_cost_usd",
+      "label": "Compliance Analyst Triage Cost Per Escalated Agent Flag",
+      "unit": "USD",
+      "baseline_low": 14.0,
+      "baseline_high": 26.0,
+      "ai_low": 1.8,
+      "ai_high": 4.5,
+      "notes": "Manual KYC/KYB + watchlist lookup vs automated KYA principal-chain and OFAC pre-settlement screening."
+    },
+    {
+      "id": "annual_kya_stack_tco_usd",
+      "label": "Year-1 KYA Screening Infrastructure Total Cost of Ownership",
+      "unit": "USD",
+      "baseline_low": 245000.0,
+      "baseline_high": 370000.0,
+      "ai_low": 28000.0,
+      "ai_high": 75000.0,
+      "notes": "In-house US payments/security engineering + direct watchlist feeds vs dedicated KYA screening API."
+    }
+  ],
+  "segments": [
+    {"segment": "HTTP x402 & Stablecoin Micro-Settlement", "loss_reduction_pct": 84, "latency_budget_ms": 95},
+    {"segment": "Card Network Delegated Agent Checkout", "loss_reduction_pct": 78, "latency_budget_ms": 120},
+    {"segment": "B2B Corporate Card & Procurement Agents", "loss_reduction_pct": 81, "latency_budget_ms": 150},
+    {"segment": "Programmable Treasury & Payout APIs", "loss_reduction_pct": 86, "latency_budget_ms": 180}
+  ]
+}

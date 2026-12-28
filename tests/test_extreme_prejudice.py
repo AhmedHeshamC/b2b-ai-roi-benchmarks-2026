@@ -11,6 +11,7 @@ Tests:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -24,7 +25,44 @@ import validate_benchmarks as vb  # noqa: E402
 
 UK_PAT = re.compile(r"\b(?:colour|realise|favour|behaviour|organise|apologising|cancelling|centre|grey|whilst)\b", re.I)
 BAD_CUR = re.compile(r"[£€]|\bEGP\b")
-LEAK_PAT = re.compile(r"clearlinepress|elendil|ccdev\.uk|ahramtodaynews|hasheema\.md|escrow\.com|afternic|sedo\.com|polar_oat_|ghp_", re.I)
+GENERIC_LEAK_PAT = re.compile(r"escrow\.com|afternic|sedo\.com|\bsedo\b|ghp_|github_pat_", re.I)
+# Precomputed SHA-256 digests of isolated third-party/private identifiers (zero plaintext leakage in public repo)
+FORBIDDEN_SHA256 = frozenset({
+    "b4bcc602e1366451e6971558eaddc439753569d0e18383a103f71b242e94c134",
+    "924dc19b1f358c136676071f2d8e56d5386eb933ef066d3533e19ab5b2a1eb7b",
+    "79dbd1559665cc3a75940f4831ecee6b89651ce5c43fac45981abbd3c94031ce",
+    "5fc18247284246febd9cbdf08222448096f85d5aa44fdb3a1a728d7c42803c55",
+    "279a36995c4b5a6ad0b89261e305678aa83c820e5a87ee3a9a9df4d85b8af7db",
+    "458f14bb176332ed6d22fe294bf31417f867804f01f16a592c57486e143bfe18",
+    "778548706bc2701b06a1480c09a8feb77b2257e64a974b0556b94f6d2f22200d",
+    "3864714b6da4aef5ee075d3fc680d8eb95e743cd7d56fa251990e18314374c65",
+    "fb4b671266c82b2fd37e7f8b5ba87c5a2b6540fd61274bbe517217cb620b3a87",
+    "2c2300ca26c9f15c33a3f18498d64f1139a0f63eb0f35145628add3fb092489f",
+})
+
+
+def find_forbidden_hash_leak(txt: str) -> str | None:
+    low = txt.lower()
+    words = re.findall(r"[a-z0-9]+", low)
+    for w in words:
+        h = hashlib.sha256(w.encode("utf-8")).hexdigest()
+        if h in FORBIDDEN_SHA256:
+            return f"sha256:{h[:12]}"
+    for tok in re.findall(r"[a-z0-9]+(?:[._][a-z0-9]+)+", low):
+        h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
+        if h in FORBIDDEN_SHA256:
+            return f"sha256:{h[:12]}"
+        parts = re.split(r"[._]", tok)
+        if len(parts) >= 2:
+            for sep in (".", "_"):
+                h2 = hashlib.sha256(f"{parts[0]}{sep}{parts[1]}".encode("utf-8")).hexdigest()
+                if h2 in FORBIDDEN_SHA256:
+                    return f"sha256:{h2[:12]}"
+    for i in range(len(words) - 1):
+        h = hashlib.sha256(f"{words[i]} {words[i + 1]}".encode("utf-8")).hexdigest()
+        if h in FORBIDDEN_SHA256:
+            return f"sha256:{h[:12]}"
+    return None
 
 
 def run_qa(check_live_links: bool = False) -> int:
@@ -36,16 +74,21 @@ def run_qa(check_live_links: bool = False) -> int:
 
     # 2. Hygiene & brand-isolation scan across all tracked text files
     for p in REPO_ROOT.rglob("*"):
-        if not p.is_file() or ".git" in p.parts or p.name == "test_extreme_prejudice.py" or p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".ico"}:
+        if not p.is_file() or ".git" in p.parts or p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".ico"}:
             continue
         txt = p.read_text(encoding="utf-8", errors="ignore")
         rel = str(p.relative_to(REPO_ROOT))
+        hash_hit = find_forbidden_hash_leak(txt)
+        if hash_hit:
+            fails.append(f"ISOLATED_TOKEN_LEAK ({hash_hit}): {rel}")
+        if p.name == "test_extreme_prejudice.py":
+            continue
         if UK_PAT.search(txt):
             fails.append(f"UK_SPELLING ({UK_PAT.search(txt).group(0)}): {rel}")
         if BAD_CUR.search(txt):
             fails.append(f"NON_USD_CURRENCY: {rel}")
-        if LEAK_PAT.search(txt):
-            fails.append(f"LEAK ({LEAK_PAT.search(txt).group(0)}): {rel}")
+        if GENERIC_LEAK_PAT.search(txt):
+            fails.append(f"LEAK ({GENERIC_LEAK_PAT.search(txt).group(0)}): {rel}")
 
     # 2b. GitHub Pages dark-slate portal integrity & 7-domain visual parity checks
     for req_file in (".nojekyll", "index.html", "404.html", "og-card.png"):

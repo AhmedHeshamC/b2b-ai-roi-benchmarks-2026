@@ -98,9 +98,14 @@ def run_qa(check_live_links: bool = False) -> int:
             fails.append(f"STALE_TELEMETRY_CLAIM: {rel}")
 
     # 2b. GitHub Pages dark-slate portal integrity & 7-domain visual parity checks
-    for req_file in (".nojekyll", "index.html", "app.js", "404.html", "og-card.png", "favicon.ico", "icon-192.png", "llms.txt", "sitemap.xml"):
+    for req_file in (".nojekyll", "index.html", "app.js", "404.html", "og-card.png", "favicon.ico", "icon-192.png", "llms.txt", "sitemap.xml", "robots.txt"):
         if not (REPO_ROOT / req_file).is_file():
             fails.append(f"MISSING_PAGES_ARTIFACT: {req_file}")
+    robots_path = REPO_ROOT / "robots.txt"
+    if robots_path.is_file():
+        rob_txt = robots_path.read_text(encoding="utf-8")
+        if "Allow: /" not in rob_txt or "Sitemap: https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/sitemap.xml" not in rob_txt:
+            fails.append("ROBOTS_TXT_MISSING_DIRECTIVES")
     og_path = REPO_ROOT / "og-card.png"
     if og_path.is_file() and not og_path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
         fails.append("CORRUPT_OG_PNG_HEADER: og-card.png")
@@ -109,6 +114,8 @@ def run_qa(check_live_links: bool = False) -> int:
         idx_raw = idx_path.read_text(encoding="utf-8")
         if "innerHTML" in idx_raw or "document.write" in idx_raw or "eval(" in idx_raw:
             fails.append("XSS_SINK_IN_INDEX_HTML")
+        if not re.search(r"@media\s*\(\s*max-width\s*:\s*768px\s*\)\s*\{\s*\.top-bar\s*\{\s*position\s*:\s*static", idx_raw):
+            fails.append("MOBILE_TOP_BAR_NOT_STATIC")
         # Ensure zero executable inline <script> blocks (only ld+json or external src=)
         for sm in re.finditer(r"<script\b([^>]*)>(.*?)</script>", idx_raw, re.S | re.I):
             attrs, body = sm.group(1).lower(), sm.group(2).strip()
@@ -166,6 +173,8 @@ def run_qa(check_live_links: bool = False) -> int:
                 for ds in ds_list:
                     if not ds.get("creator"):
                         fails.append(f"INDEX_DATASET_MISSING_CREATOR: {ds.get('name')}")
+                    if str(ds.get("name") or "").upper().startswith("OWASP "):
+                        fails.append(f"INDEX_DATASET_STARTS_WITH_OWASP: {ds.get('name')}")
             except Exception as exc:
                 fails.append(f"INDEX_INVALID_JSONLD: {exc}")
     app_js_path = REPO_ROOT / "app.js"
@@ -189,19 +198,29 @@ def run_qa(check_live_links: bool = False) -> int:
         if not e1:
             fails.append("ADVERSARIAL: corrupt JSON was not rejected")
 
-        # 3b. NaN / Infinity constants
+        # 3b. NaN / Infinity constants & duplicate JSON keys
         p2 = tdir / "nan.json"
         p2.write_text(json.dumps(sample).replace("10.5", "NaN"), encoding="utf-8")
         e2, _ = vb.validate_dataset(p2)
         if not e2:
             fails.append("ADVERSARIAL: NaN constant was not rejected")
 
-        # 3c. Negative / overflow / inverted / non-USD / http_url / http_guide / bad_segments / empty_strings
+        p_dup_key = tdir / "dup_key.json"
+        p_dup_key.write_text(json.dumps(sample).replace('"year": 2026', '"year": 2020, "year": 2026', 1), encoding="utf-8")
+        e_dup, _ = vb.validate_dataset(p_dup_key)
+        if not e_dup:
+            fails.append("ADVERSARIAL: duplicate JSON key was not rejected")
+
+        # 3c. Negative / overflow / inverted / non-USD / bare https / http_url / http_guide / bad_segments / formula notes / bad unit
         for label, mut in (
             ("negative", lambda d: d["metrics"][0].update({"ai_low": -5.0})),
             ("overflow", lambda d: d["metrics"][0].update({"baseline_high": 1e308})),
             ("inverted", lambda d: d["metrics"][0].update({"baseline_low": 50.0, "baseline_high": 10.0})),
             ("bad_currency", lambda d: d.update({"currency": "GBP"})),
+            ("non_usd_gbp_unit", lambda d: d["metrics"][0].update({"unit": "GBP_\u00a3"})),
+            ("formula_injection_in_notes", lambda d: d["metrics"][0].update({"notes": "=cmd|' /C calc'!A0"})),
+            ("bare_https_scheme_no_host", lambda d: d.update({"interactive_calculator_url": "https://"})),
+            ("https_no_dot_host", lambda d: d.update({"embed_url": "https://localhost/embed/"})),
             ("http_url", lambda d: d.update({"embed_url": "http://fnolagent.com/embed/"})),
             ("http_guide", lambda d: d.update({"guides": ["http://fnolagent.com/guide/"]})),
             ("bad_segment_type", lambda d: d.update({"segments": ["not-a-dict"]})),
@@ -216,19 +235,33 @@ def run_qa(check_live_links: bool = False) -> int:
             if not eb:
                 fails.append(f"ADVERSARIAL: {label} case was not rejected")
 
-        # 3d. Adversarial CSV checks (duplicate row, corrupted unit, corrupted label)
-        for csv_case in ("duplicate_row", "bad_unit", "bad_label"):
+        # 3c2. Duplicate dataset_id across two JSON files
+        dup_dir = tdir / "dup_ds_id"
+        dup_dir.mkdir()
+        (dup_dir / "a.json").write_text(json.dumps(sample), encoding="utf-8")
+        (dup_dir / "b.json").write_text(json.dumps(sample), encoding="utf-8")
+        lines = (REPO_ROOT / "benchmarks" / "summary_2026.csv").read_text(encoding="utf-8").splitlines()
+        fnol_base = [lines[0]] + [ln for ln in lines[1:] if ln.startswith("fnol_us_pc_2026,")]
+        (dup_dir / "summary_2026.csv").write_text("\n".join(fnol_base) + "\n", encoding="utf-8")
+        if not any("duplicate dataset_id" in e for e in vb.validate_directory(dup_dir)):
+            fails.append("ADVERSARIAL: duplicate dataset_id across JSON files was not rejected")
+
+        # 3d. Adversarial CSV checks (duplicate row, corrupted unit, corrupted label, extra col formula injection, formula cell)
+        for csv_case in ("duplicate_row", "bad_unit", "bad_label", "extra_col_formula", "formula_in_label"):
             cdir = tdir / f"csv_{csv_case}"
             cdir.mkdir()
             (cdir / "fnol_us_pc_2026.json").write_text(json.dumps(sample), encoding="utf-8")
-            lines = (REPO_ROOT / "benchmarks" / "summary_2026.csv").read_text(encoding="utf-8").splitlines()
-            fnol_lines = [lines[0]] + [ln for ln in lines[1:] if ln.startswith("fnol_us_pc_2026,")]
+            fnol_lines = list(fnol_base)
             if csv_case == "duplicate_row":
                 fnol_lines.append(fnol_lines[1])
             elif csv_case == "bad_unit":
                 fnol_lines[1] = fnol_lines[1].replace(",minutes,", ",hours,")
             elif csv_case == "bad_label":
                 fnol_lines[1] = fnol_lines[1].replace("Average FNOL Intake Handle Time", "Tampered Label")
+            elif csv_case == "extra_col_formula":
+                fnol_lines[1] = fnol_lines[1] + ",=1+1"
+            elif csv_case == "formula_in_label":
+                fnol_lines[1] = fnol_lines[1].replace("Average FNOL Intake Handle Time", "@SUM(1+1)")
             (cdir / "summary_2026.csv").write_text("\n".join(fnol_lines) + "\n", encoding="utf-8")
             ec = vb.validate_directory(cdir)
             if not ec:

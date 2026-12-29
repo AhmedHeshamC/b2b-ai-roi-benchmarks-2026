@@ -392,7 +392,7 @@ def build_index_html() -> str:
         [
             {
                 "@type": "Dataset",
-                "name": "OWASP MCP Top 10 Security Controls & Baseline Policy Pack (2026)",
+                "name": "MCP Agent Tool-Call Security Controls & Baseline Policy Pack (2026)",
                 "description": "Independent open-source MCP gateway security baseline templates & zero-dependency validator paired with ModelContextGuard.com.",
                 "url": f"{MCP_REPO_URL}/blob/main/policies/mcp-asi02-coding-agent.json",
                 "creator": creator_org,
@@ -512,6 +512,7 @@ def build_index_html() -> str:
       border-bottom: 1px solid var(--accent-border);
       padding: 10px 16px;
     }}
+    @media (max-width: 768px) {{ .top-bar {{ position: static; }} }}
     .top-bar-inner {{
       max-width: 1160px;
       margin: 0 auto;
@@ -1154,6 +1155,28 @@ def build_sitemap_xml() -> str:
     )
 
 
+def build_robots_txt() -> str:
+    return (
+        "User-agent: *\n"
+        "Allow: /\n\n"
+        "User-agent: Googlebot\n"
+        "Allow: /\n\n"
+        "User-agent: Bingbot\n"
+        "Allow: /\n\n"
+        "User-agent: GPTBot\n"
+        "Allow: /\n\n"
+        "User-agent: OAI-SearchBot\n"
+        "Allow: /\n\n"
+        "User-agent: ChatGPT-User\n"
+        "Allow: /\n\n"
+        "User-agent: ClaudeBot\n"
+        "Allow: /\n\n"
+        "User-agent: PerplexityBot\n"
+        "Allow: /\n\n"
+        f"Sitemap: {PAGES_URL}sitemap.xml\n"
+    )
+
+
 def main() -> int:
     (REPO_ROOT / ".nojekyll").write_text("", encoding="utf-8")
     render_favicons(REPO_ROOT)
@@ -1163,7 +1186,8 @@ def main() -> int:
     (REPO_ROOT / "404.html").write_text(build_404_html(), encoding="utf-8")
     (REPO_ROOT / "llms.txt").write_text(build_llms_txt(), encoding="utf-8")
     (REPO_ROOT / "sitemap.xml").write_text(build_sitemap_xml(), encoding="utf-8")
-    print("PAGES_PORTAL_BUILT_OK: index.html, app.js, 404.html, favicon.ico, icon-192.png, og-card.png, llms.txt, sitemap.xml, .nojekyll")
+    (REPO_ROOT / "robots.txt").write_text(build_robots_txt(), encoding="utf-8")
+    print("PAGES_PORTAL_BUILT_OK: index.html, app.js, 404.html, favicon.ico, icon-192.png, og-card.png, llms.txt, sitemap.xml, robots.txt, .nojekyll")
     return 0
 
 

@@ -10,11 +10,16 @@ import argparse
 import csv
 import json
 import math
+import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 REQUIRED_TOP = ("dataset_id", "title", "year", "region", "currency", "interactive_calculator_url", "embed_url", "metrics", "segments")
 REQUIRED_METRIC = ("id", "label", "unit", "baseline_low", "baseline_high", "ai_low", "ai_high", "notes")
+EXPECTED_CSV_FIELDS = ["dataset_id", "metric_id", "label", "unit", "baseline_low", "baseline_high", "ai_low", "ai_high", "calculator_url"]
+ALLOWED_UNITS = frozenset({"USD", "percent", "bps", "minutes", "hours", "days", "weeks", "bids"})
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 MAX_FILE_BYTES = 2 * 1024 * 1024
 
 
@@ -26,13 +31,55 @@ def is_nonempty_str(val: object) -> bool:
     return isinstance(val, str) and bool(val.strip())
 
 
+def has_formula_injection(val: object) -> bool:
+    if not isinstance(val, str):
+        return False
+    return val.startswith(FORMULA_PREFIXES) or val.lstrip(" ").startswith(("=", "+", "@", "\t", "\r"))
+
+
+def is_valid_https_url(val: object) -> bool:
+    if not isinstance(val, str) or not val or any(c.isspace() for c in val):
+        return False
+    try:
+        parsed = urllib.parse.urlparse(val)
+    except ValueError:
+        return False
+    if parsed.scheme != "https":
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    host = (parsed.hostname or "").strip().lower()
+    if not host or "." not in host or host.startswith(".") or host.endswith("."):
+        return False
+    if not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host):
+        return False
+    try:
+        _ = parsed.port
+    except ValueError:
+        return False
+    return True
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
+    obj: dict = {}
+    for k, v in pairs:
+        if k in obj:
+            raise ValueError(f"Duplicate JSON key rejected: {k!r}")
+        obj[k] = v
+    return obj
+
+
 def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
     errors: list[str] = []
     try:
         if path.stat().st_size > MAX_FILE_BYTES:
             return [f"{path.name}: file exceeds {MAX_FILE_BYTES} bytes"], None
         raw = path.read_text(encoding="utf-8")
-        data = json.loads(raw, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"Non-standard JSON constant: {c}")))
+        data = json.loads(
+            raw,
+            parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"Non-standard JSON constant: {c}")),
+            object_pairs_hook=_reject_duplicate_keys,
+        )
     except Exception as exc:
         return [f"{path.name}: invalid JSON ({exc})"], None
 
@@ -46,6 +93,8 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
     for sk in ("dataset_id", "title"):
         if not is_nonempty_str(data.get(sk)):
             errors.append(f"{path.name}: '{sk}' must be a non-empty string")
+        elif has_formula_injection(data.get(sk)):
+            errors.append(f"{path.name}: '{sk}' starts with spreadsheet formula trigger")
 
     if data.get("year") != 2026:
         errors.append(f"{path.name}: year must be 2026")
@@ -56,8 +105,8 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
 
     for url_key in ("interactive_calculator_url", "embed_url"):
         u = data.get(url_key)
-        if not isinstance(u, str) or not u.startswith("https://") or any(c.isspace() for c in u):
-            errors.append(f"{path.name}: {url_key} must be a valid https:// URL")
+        if not is_valid_https_url(u):
+            errors.append(f"{path.name}: {url_key} must be a valid https:// URL with public domain")
 
     if "guides" in data:
         guides = data.get("guides")
@@ -65,8 +114,8 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
             errors.append(f"{path.name}: guides must be a non-empty list of https:// URLs")
         else:
             for gidx, g in enumerate(guides):
-                if not isinstance(g, str) or not g.startswith("https://") or any(c.isspace() for c in g):
-                    errors.append(f"{path.name}: guides[{gidx}] must be a valid https:// URL: {g!r}")
+                if not is_valid_https_url(g):
+                    errors.append(f"{path.name}: guides[{gidx}] must be a valid https:// URL with public domain: {g!r}")
 
     metrics = data.get("metrics")
     if not isinstance(metrics, list) or len(metrics) < 1:
@@ -81,8 +130,14 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
                 if rk not in m:
                     errors.append(f"{path.name}: metrics[{idx}] missing '{rk}'")
             for sk in ("id", "label", "unit", "notes"):
-                if not is_nonempty_str(m.get(sk)):
+                sval = m.get(sk)
+                if not is_nonempty_str(sval):
                     errors.append(f"{path.name}: metrics[{idx}].{sk} must be a non-empty string")
+                elif has_formula_injection(sval):
+                    errors.append(f"{path.name}: metrics[{idx}].{sk} starts with spreadsheet formula trigger")
+            unit_val = m.get("unit")
+            if isinstance(unit_val, str) and unit_val not in ALLOWED_UNITS:
+                errors.append(f"{path.name}: metrics[{idx}].unit {unit_val!r} not in allowed USD-clean unit set {sorted(ALLOWED_UNITS)}")
             mid = str(m.get("id") or "").strip()
             if not mid or mid in seen_ids:
                 errors.append(f"{path.name}: duplicate or empty metric id '{mid}'")
@@ -111,6 +166,8 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
                 if isinstance(sv, str):
                     if not sv.strip():
                         errors.append(f"{path.name}: segments[{sidx}].{sk} cannot be empty string")
+                    elif has_formula_injection(sv):
+                        errors.append(f"{path.name}: segments[{sidx}].{sk} starts with spreadsheet formula trigger")
                 elif not is_valid_num(sv):
                     errors.append(f"{path.name}: segments[{sidx}].{sk} must be non-empty string or finite non-negative number")
 
@@ -123,13 +180,19 @@ def validate_directory(bench_dir: Path) -> list[str]:
     if not json_files:
         return [f"No JSON benchmark files found in {bench_dir}"]
 
+    seen_dataset_ids: dict[str, str] = {}
     expected_rows: dict[tuple[str, str], dict] = {}
     for jf in json_files:
         errs, data = validate_dataset(jf)
         errors.extend(errs)
         if data and not errs:
+            did = data["dataset_id"]
+            if did in seen_dataset_ids:
+                errors.append(f"{jf.name}: duplicate dataset_id {did!r} (already defined in {seen_dataset_ids[did]})")
+                continue
+            seen_dataset_ids[did] = jf.name
             for m in data["metrics"]:
-                expected_rows[(data["dataset_id"], m["id"])] = {
+                expected_rows[(did, m["id"])] = {
                     "label": m["label"],
                     "unit": m["unit"],
                     "baseline_low": float(m["baseline_low"]),
@@ -149,8 +212,21 @@ def validate_directory(bench_dir: Path) -> list[str]:
 
     with csv_path.open("r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
+        if reader.fieldnames != EXPECTED_CSV_FIELDS:
+            errors.append(f"summary_2026.csv header mismatch: got {reader.fieldnames!r}, expected {EXPECTED_CSV_FIELDS!r}")
+            return errors
         seen_csv: set[tuple[str, str]] = set()
         for row_num, row in enumerate(reader, start=2):
+            if None in row:
+                errors.append(f"summary_2026.csv line {row_num}: extra unexpected column(s) detected: {row[None]!r}")
+                continue
+            if any(v is None for v in row.values()):
+                errors.append(f"summary_2026.csv line {row_num}: missing required column value")
+                continue
+            bad_cell = next((ck for ck, cv in row.items() if has_formula_injection(cv)), None)
+            if bad_cell is not None:
+                errors.append(f"summary_2026.csv line {row_num}: formula injection trigger in column '{bad_cell}': {row[bad_cell]!r}")
+                continue
             key = (row.get("dataset_id", ""), row.get("metric_id", ""))
             if key in seen_csv:
                 errors.append(f"summary_2026.csv line {row_num}: duplicate key {key}")

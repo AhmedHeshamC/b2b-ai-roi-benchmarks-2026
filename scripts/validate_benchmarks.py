@@ -31,10 +31,17 @@ def is_nonempty_str(val: object) -> bool:
     return isinstance(val, str) and bool(val.strip())
 
 
+NON_USD_CURRENCY_RE = re.compile(r"[\u00a3\u20ac]|\b" + "E" + "GP" + r"\b")
+
+
 def has_formula_injection(val: object) -> bool:
     if not isinstance(val, str):
         return False
-    return val.startswith(FORMULA_PREFIXES) or val.lstrip(" ").startswith(("=", "+", "@", "\t", "\r"))
+    return val.startswith(FORMULA_PREFIXES) or val.lstrip().startswith(FORMULA_PREFIXES)
+
+
+def has_non_usd_currency(val: object) -> bool:
+    return isinstance(val, str) and bool(NON_USD_CURRENCY_RE.search(val))
 
 
 def is_valid_https_url(val: object) -> bool:
@@ -95,9 +102,11 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
             errors.append(f"{path.name}: '{sk}' must be a non-empty string")
         elif has_formula_injection(data.get(sk)):
             errors.append(f"{path.name}: '{sk}' starts with spreadsheet formula trigger")
+        elif has_non_usd_currency(data.get(sk)):
+            errors.append(f"{path.name}: '{sk}' contains non-USD currency symbol/code")
 
-    if data.get("year") != 2026:
-        errors.append(f"{path.name}: year must be 2026")
+    if type(data.get("year")) is not int or data.get("year") != 2026:
+        errors.append(f"{path.name}: year must be integer 2026")
     if data.get("region") != "US":
         errors.append(f"{path.name}: region must be 'US'")
     if data.get("currency") != "USD":
@@ -135,6 +144,8 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
                     errors.append(f"{path.name}: metrics[{idx}].{sk} must be a non-empty string")
                 elif has_formula_injection(sval):
                     errors.append(f"{path.name}: metrics[{idx}].{sk} starts with spreadsheet formula trigger")
+                elif has_non_usd_currency(sval):
+                    errors.append(f"{path.name}: metrics[{idx}].{sk} contains non-USD currency symbol/code")
             unit_val = m.get("unit")
             if isinstance(unit_val, str) and unit_val not in ALLOWED_UNITS:
                 errors.append(f"{path.name}: metrics[{idx}].unit {unit_val!r} not in allowed USD-clean unit set {sorted(ALLOWED_UNITS)}")

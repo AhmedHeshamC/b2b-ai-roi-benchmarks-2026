@@ -15,15 +15,22 @@ from pathlib import Path
 
 REQUIRED_TOP = ("dataset_id", "title", "year", "region", "currency", "interactive_calculator_url", "embed_url", "metrics", "segments")
 REQUIRED_METRIC = ("id", "label", "unit", "baseline_low", "baseline_high", "ai_low", "ai_high", "notes")
+MAX_FILE_BYTES = 2 * 1024 * 1024
 
 
 def is_valid_num(val: object) -> bool:
     return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val) and 0.0 <= float(val) <= 1e9
 
 
+def is_nonempty_str(val: object) -> bool:
+    return isinstance(val, str) and bool(val.strip())
+
+
 def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
     errors: list[str] = []
     try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            return [f"{path.name}: file exceeds {MAX_FILE_BYTES} bytes"], None
         raw = path.read_text(encoding="utf-8")
         data = json.loads(raw, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"Non-standard JSON constant: {c}")))
     except Exception as exc:
@@ -36,6 +43,10 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
         if key not in data:
             errors.append(f"{path.name}: missing required key '{key}'")
 
+    for sk in ("dataset_id", "title"):
+        if not is_nonempty_str(data.get(sk)):
+            errors.append(f"{path.name}: '{sk}' must be a non-empty string")
+
     if data.get("year") != 2026:
         errors.append(f"{path.name}: year must be 2026")
     if data.get("region") != "US":
@@ -44,9 +55,18 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
         errors.append(f"{path.name}: currency must be 'USD'")
 
     for url_key in ("interactive_calculator_url", "embed_url"):
-        u = str(data.get(url_key) or "")
-        if not u.startswith("https://"):
-            errors.append(f"{path.name}: {url_key} must use https://")
+        u = data.get(url_key)
+        if not isinstance(u, str) or not u.startswith("https://") or any(c.isspace() for c in u):
+            errors.append(f"{path.name}: {url_key} must be a valid https:// URL")
+
+    if "guides" in data:
+        guides = data.get("guides")
+        if not isinstance(guides, list) or len(guides) < 1:
+            errors.append(f"{path.name}: guides must be a non-empty list of https:// URLs")
+        else:
+            for gidx, g in enumerate(guides):
+                if not isinstance(g, str) or not g.startswith("https://") or any(c.isspace() for c in g):
+                    errors.append(f"{path.name}: guides[{gidx}] must be a valid https:// URL: {g!r}")
 
     metrics = data.get("metrics")
     if not isinstance(metrics, list) or len(metrics) < 1:
@@ -60,7 +80,10 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
             for rk in REQUIRED_METRIC:
                 if rk not in m:
                     errors.append(f"{path.name}: metrics[{idx}] missing '{rk}'")
-            mid = str(m.get("id") or "")
+            for sk in ("id", "label", "unit", "notes"):
+                if not is_nonempty_str(m.get(sk)):
+                    errors.append(f"{path.name}: metrics[{idx}].{sk} must be a non-empty string")
+            mid = str(m.get("id") or "").strip()
             if not mid or mid in seen_ids:
                 errors.append(f"{path.name}: duplicate or empty metric id '{mid}'")
             seen_ids.add(mid)
@@ -77,6 +100,19 @@ def validate_dataset(path: Path) -> tuple[list[str], dict | None]:
     segments = data.get("segments")
     if not isinstance(segments, list) or len(segments) < 1:
         errors.append(f"{path.name}: segments must be a non-empty list")
+    else:
+        for sidx, seg in enumerate(segments):
+            if not isinstance(seg, dict) or len(seg) < 2:
+                errors.append(f"{path.name}: segments[{sidx}] must be an object with at least 2 fields")
+                continue
+            for sk, sv in seg.items():
+                if not is_nonempty_str(sk):
+                    errors.append(f"{path.name}: segments[{sidx}] has empty key")
+                if isinstance(sv, str):
+                    if not sv.strip():
+                        errors.append(f"{path.name}: segments[{sidx}].{sk} cannot be empty string")
+                elif not is_valid_num(sv):
+                    errors.append(f"{path.name}: segments[{sidx}].{sk} must be non-empty string or finite non-negative number")
 
     return errors, data
 
@@ -94,6 +130,7 @@ def validate_directory(bench_dir: Path) -> list[str]:
         if data and not errs:
             for m in data["metrics"]:
                 expected_rows[(data["dataset_id"], m["id"])] = {
+                    "label": m["label"],
                     "unit": m["unit"],
                     "baseline_low": float(m["baseline_low"]),
                     "baseline_high": float(m["baseline_high"]),
@@ -106,24 +143,34 @@ def validate_directory(bench_dir: Path) -> list[str]:
     if not csv_path.exists():
         errors.append("Missing benchmarks/summary_2026.csv")
         return errors
+    if csv_path.stat().st_size > MAX_FILE_BYTES:
+        errors.append(f"summary_2026.csv exceeds {MAX_FILE_BYTES} bytes")
+        return errors
 
     with csv_path.open("r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
         seen_csv: set[tuple[str, str]] = set()
         for row_num, row in enumerate(reader, start=2):
             key = (row.get("dataset_id", ""), row.get("metric_id", ""))
+            if key in seen_csv:
+                errors.append(f"summary_2026.csv line {row_num}: duplicate key {key}")
+                continue
             if key not in expected_rows:
                 errors.append(f"summary_2026.csv line {row_num}: unexpected key {key}")
                 continue
             seen_csv.add(key)
             exp = expected_rows[key]
+            if row.get("label") != exp["label"]:
+                errors.append(f"summary_2026.csv line {row_num}: label mismatch ({row.get('label')!r} != {exp['label']!r})")
+            if row.get("unit") != exp["unit"]:
+                errors.append(f"summary_2026.csv line {row_num}: unit mismatch ({row.get('unit')!r} != {exp['unit']!r})")
             for fld in ("baseline_low", "baseline_high", "ai_low", "ai_high"):
                 try:
                     val = float(row[fld])
                 except Exception:
                     errors.append(f"summary_2026.csv line {row_num}: invalid float in {fld}")
                     continue
-                if abs(val - exp[fld]) > 1e-6:
+                if not math.isfinite(val) or abs(val - exp[fld]) > 1e-6:
                     errors.append(f"summary_2026.csv line {row_num}: mismatch on {fld} ({val} != {exp[fld]})")
             if row.get("calculator_url") != exp["calculator_url"]:
                 errors.append(f"summary_2026.csv line {row_num}: calculator_url mismatch")

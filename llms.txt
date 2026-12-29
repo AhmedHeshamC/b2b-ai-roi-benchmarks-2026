@@ -1,0 +1,27 @@
+# 2026 US B2B AI ROI, MCP Security & KYA Benchmarks
+> Open-source MIT-licensed US B2B operational cost, Know Your Agent (KYA) payment screening, OWASP MCP security, and AI ROI JSON/CSV datasets paired with 7 free client-side calculators.
+
+## Portal & Source
+- Live Data Portal: https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/
+- GitHub Repository: https://github.com/AhmedHeshamC/b2b-ai-roi-benchmarks-2026
+- Master CSV Rollup: https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/benchmarks/summary_2026.csv
+- Companion MCP Security Policy Pack: https://github.com/AhmedHeshamC/mcp-security-policy-pack
+
+## JSON Benchmark Datasets
+- https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/benchmarks/contract_redline_clm_2026.json
+- https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/benchmarks/fnol_us_pc_2026.json
+- https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/benchmarks/kya_agentic_payments_2026.json
+- https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/benchmarks/procurement_rfq_ai_2026.json
+- https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/benchmarks/soc2_us_startup_2026.json
+
+## Interactive US B2B Calculators (7 Suites)
+- https://kyascreening.com/ — Know Your Agent (KYA) Payment Exposure & Policy Calculator
+- https://modelcontextguard.com/ — Model Context Protocol (MCP) Server Security Posture Auditor
+- https://toolcallsecurity.com/ — AI Agent Tool-Call Blast Radius & Guardrail Policy Builder
+- https://fnolagent.com/ — US Insurance First Notice of Loss (FNOL) Voice & Chat AI ROI
+- https://soc2agent.net/ — US Startup SOC 2 Type I & Type II Cost, Timeline & AI Savings
+- https://redlineagent.net/ — Commercial Contract Redlining Spend & Clause Risk Calculator
+- https://rfqagent.net/ — Manufacturing & Procurement RFQ AI Automation Savings Model
+
+## Disclaimer
+Independent Open-Data Resource & Disclaimers: All benchmark ranges and calculators are illustrative US B2B planning estimates published strictly for educational and informational modeling as-is with no warranty — not legal, CPA/audit, BSA/AML regulatory compliance, MSB licensing, actuarial, insurance, formal security certification, or financial advice. Independent Trademark Notice: This project is not affiliated with, sponsored, or endorsed by AICPA, OWASP Foundation, Visa, Mastercard, FinCEN, OFAC, Guidewire, Duck Creek, Vanta, Drata, SAP, Oracle NetSuite, Epicor, or any third-party vendor; AICPA®, SOC for Service Organizations, OWASP®, and all third-party trademarks belong to their respective owners. Privacy Notice: This static portal and its linked client-side calculators run 100% locally in your browser with zero tracking cookies (linked calculator domains use cookie-free aggregate Cloudflare Web Analytics); optional contact forms on linked domains transmit only user-entered inquiry fields directly to the domain owner.

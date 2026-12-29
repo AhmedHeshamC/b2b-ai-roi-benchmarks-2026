@@ -72,9 +72,14 @@ def run_qa(check_live_links: bool = False) -> int:
     prod_errs = vb.validate_directory(REPO_ROOT / "benchmarks")
     fails.extend(prod_errs)
 
-    # 2. Hygiene & brand-isolation scan across all tracked text files
+    # 2. Hygiene & brand-isolation scan across all tracked text files (skip .git, __pycache__, binaries)
     for p in REPO_ROOT.rglob("*"):
-        if not p.is_file() or ".git" in p.parts or p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".ico"}:
+        if (
+            not p.is_file()
+            or ".git" in p.parts
+            or "__pycache__" in p.parts
+            or p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".ico", ".pyc", ".pyo"}
+        ):
             continue
         txt = p.read_text(encoding="utf-8", errors="ignore")
         rel = str(p.relative_to(REPO_ROOT))
@@ -89,9 +94,11 @@ def run_qa(check_live_links: bool = False) -> int:
             fails.append(f"NON_USD_CURRENCY: {rel}")
         if GENERIC_LEAK_PAT.search(txt):
             fails.append(f"LEAK ({GENERIC_LEAK_PAT.search(txt).group(0)}): {rel}")
+        if "zero tracking cookies or telemetry" in txt.lower() or "zero-tracker" in txt.lower():
+            fails.append(f"STALE_TELEMETRY_CLAIM: {rel}")
 
     # 2b. GitHub Pages dark-slate portal integrity & 7-domain visual parity checks
-    for req_file in (".nojekyll", "index.html", "404.html", "og-card.png"):
+    for req_file in (".nojekyll", "index.html", "app.js", "404.html", "og-card.png", "favicon.ico", "icon-192.png", "llms.txt", "sitemap.xml"):
         if not (REPO_ROOT / req_file).is_file():
             fails.append(f"MISSING_PAGES_ARTIFACT: {req_file}")
     og_path = REPO_ROOT / "og-card.png"
@@ -102,8 +109,23 @@ def run_qa(check_live_links: bool = False) -> int:
         idx_raw = idx_path.read_text(encoding="utf-8")
         if "innerHTML" in idx_raw or "document.write" in idx_raw or "eval(" in idx_raw:
             fails.append("XSS_SINK_IN_INDEX_HTML")
+        # Ensure zero executable inline <script> blocks (only ld+json or external src=)
+        for sm in re.finditer(r"<script\b([^>]*)>(.*?)</script>", idx_raw, re.S | re.I):
+            attrs, body = sm.group(1).lower(), sm.group(2).strip()
+            if "ld+json" not in attrs and "src=" not in attrs and body:
+                fails.append("EXECUTABLE_INLINE_SCRIPT_IN_INDEX_HTML")
+        m_title = re.search(r"<title>(.*?)</title>", idx_raw, re.S | re.I)
+        if not m_title or len(m_title.group(1).strip()) >= 65:
+            fails.append(f"TITLE_TOO_LONG: {len(m_title.group(1).strip()) if m_title else 0}")
+        m_desc = re.search(r'<meta name="description" content="([^"]+)"', idx_raw, re.I)
+        if not m_desc or len(m_desc.group(1).strip()) >= 158:
+            fails.append(f"META_DESC_TOO_LONG: {len(m_desc.group(1).strip()) if m_desc else 0}")
         for must_tok in (
             'rel="canonical" href="https://ahmedheshamc.github.io/b2b-ai-roi-benchmarks-2026/"',
+            'rel="icon" href="./favicon.ico"',
+            '<script src="./app.js" defer></script>',
+            'role="tab"',
+            'aria-selected="true"',
             'property="og:image"',
             'name="twitter:card"',
             "--bg: #07090f",
@@ -123,6 +145,7 @@ def run_qa(check_live_links: bool = False) -> int:
             "https://redlineagent.net/",
             "https://rfqagent.net/",
             "Privacy Notice:",
+            "Cloudflare Web Analytics",
             "respective owners",
         ):
             if must_tok not in idx_raw:
@@ -135,8 +158,21 @@ def run_qa(check_live_links: bool = False) -> int:
                 ld_obj = json.loads(m_ld.group(1))
                 if ld_obj.get("@type") != "DataCatalog":
                     fails.append(f"INDEX_BAD_JSONLD_TYPE: {ld_obj.get('@type')}")
+                if not ld_obj.get("creator"):
+                    fails.append("INDEX_JSONLD_MISSING_CREATOR")
+                ds_list = ld_obj.get("dataset") or []
+                if len(ds_list) != 7:
+                    fails.append(f"INDEX_JSONLD_DATASET_COUNT_NE_7: {len(ds_list)}")
+                for ds in ds_list:
+                    if not ds.get("creator"):
+                        fails.append(f"INDEX_DATASET_MISSING_CREATOR: {ds.get('name')}")
             except Exception as exc:
                 fails.append(f"INDEX_INVALID_JSONLD: {exc}")
+    app_js_path = REPO_ROOT / "app.js"
+    if app_js_path.is_file():
+        app_js = app_js_path.read_text(encoding="utf-8")
+        if "innerHTML" in app_js or "document.write" in app_js or "eval(" in app_js:
+            fails.append("XSS_SINK_IN_APP_JS")
     f404_path = REPO_ROOT / "404.html"
     if f404_path.is_file() and "noindex" not in f404_path.read_text(encoding="utf-8").lower():
         fails.append("404_HTML_MISSING_NOINDEX")
@@ -160,13 +196,17 @@ def run_qa(check_live_links: bool = False) -> int:
         if not e2:
             fails.append("ADVERSARIAL: NaN constant was not rejected")
 
-        # 3c. Negative / overflow / inverted range / non-USD
+        # 3c. Negative / overflow / inverted / non-USD / http_url / http_guide / bad_segments / empty_strings
         for label, mut in (
             ("negative", lambda d: d["metrics"][0].update({"ai_low": -5.0})),
             ("overflow", lambda d: d["metrics"][0].update({"baseline_high": 1e308})),
             ("inverted", lambda d: d["metrics"][0].update({"baseline_low": 50.0, "baseline_high": 10.0})),
             ("bad_currency", lambda d: d.update({"currency": "GBP"})),
             ("http_url", lambda d: d.update({"embed_url": "http://fnolagent.com/embed/"})),
+            ("http_guide", lambda d: d.update({"guides": ["http://fnolagent.com/guide/"]})),
+            ("bad_segment_type", lambda d: d.update({"segments": ["not-a-dict"]})),
+            ("empty_metric_label", lambda d: d["metrics"][0].update({"label": "   "})),
+            ("empty_title", lambda d: d.update({"title": ""})),
         ):
             bad = json.loads(json.dumps(sample))
             mut(bad)
@@ -175,6 +215,24 @@ def run_qa(check_live_links: bool = False) -> int:
             eb, _ = vb.validate_dataset(pf)
             if not eb:
                 fails.append(f"ADVERSARIAL: {label} case was not rejected")
+
+        # 3d. Adversarial CSV checks (duplicate row, corrupted unit, corrupted label)
+        for csv_case in ("duplicate_row", "bad_unit", "bad_label"):
+            cdir = tdir / f"csv_{csv_case}"
+            cdir.mkdir()
+            (cdir / "fnol_us_pc_2026.json").write_text(json.dumps(sample), encoding="utf-8")
+            lines = (REPO_ROOT / "benchmarks" / "summary_2026.csv").read_text(encoding="utf-8").splitlines()
+            fnol_lines = [lines[0]] + [ln for ln in lines[1:] if ln.startswith("fnol_us_pc_2026,")]
+            if csv_case == "duplicate_row":
+                fnol_lines.append(fnol_lines[1])
+            elif csv_case == "bad_unit":
+                fnol_lines[1] = fnol_lines[1].replace(",minutes,", ",hours,")
+            elif csv_case == "bad_label":
+                fnol_lines[1] = fnol_lines[1].replace("Average FNOL Intake Handle Time", "Tampered Label")
+            (cdir / "summary_2026.csv").write_text("\n".join(fnol_lines) + "\n", encoding="utf-8")
+            ec = vb.validate_directory(cdir)
+            if not ec:
+                fails.append(f"ADVERSARIAL_CSV: {csv_case} was not rejected")
 
     # 4. Optional live link HTTP 200 verification
     if check_live_links:

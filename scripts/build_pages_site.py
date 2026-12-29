@@ -200,8 +200,9 @@ LEGAL_DISCLAIMER = (
     "sponsored, or endorsed by AICPA, OWASP Foundation, Visa, Mastercard, FinCEN, OFAC, Guidewire, Duck Creek, "
     "Vanta, Drata, SAP, Oracle NetSuite, Epicor, or any third-party vendor; AICPA®, SOC for Service Organizations, "
     "OWASP®, and all third-party trademarks belong to their respective owners. Privacy Notice: This static portal "
-    "and its linked client-side calculators run 100% locally in your browser with zero tracking cookies or telemetry; "
-    "optional contact forms on linked domains transmit only user-entered inquiry fields directly to the domain owner."
+    "and its linked client-side calculators run 100% locally in your browser with zero tracking cookies (linked "
+    "calculator domains use cookie-free aggregate Cloudflare Web Analytics); optional contact forms on linked "
+    "domains transmit only user-entered inquiry fields directly to the domain owner."
 )
 
 
@@ -218,6 +219,37 @@ def fmt_val(val_str: str, unit: str) -> str:
     if unit == "bps":
         return f"{v:g} bps"
     return f"{v:g} {unit}"
+
+
+def render_favicons(out_dir: Path) -> None:
+    from PIL import Image, ImageDraw, ImageFont
+
+    size = 384
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.rounded_rectangle([16, 16, size - 16, size - 16], radius=76, fill="#0b1220", outline="#38bdf8", width=16)
+    draw.rounded_rectangle([54, 54, size - 54, size - 54], radius=44, fill=(17, 28, 51, 255), outline=(51, 65, 85, 180), width=6)
+    draw.rounded_rectangle([84, 276, size - 84, 298], radius=10, fill="#10b981")
+
+    font = None
+    for cand in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    ):
+        if Path(cand).is_file():
+            font = ImageFont.truetype(cand, 92)
+            break
+    if font is None:
+        font = ImageFont.load_default()
+    code = "B2B"
+    bbox = draw.textbbox((0, 0), code, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    draw.text(((size - tw) // 2 - bbox[0], (size - th) // 2 - bbox[1] - 10), code, fill="#f8fafc", font=font)
+
+    out192 = img.resize((192, 192), Image.Resampling.LANCZOS)
+    out192.save(out_dir / "icon-192.png", format="PNG", optimize=True)
+    out192.save(out_dir / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48)])
 
 
 def render_og_card_png(out_path: Path) -> None:
@@ -255,7 +287,7 @@ def render_og_card_png(out_path: Path) -> None:
     draw.text((88, 206), "Agent Security & KYA Benchmarks", fill="#f8fafc", font=f_title)
     draw.text((88, 286), "7 Client-Side Calculators · 5 Validated US Datasets · MIT License", fill="#9aa7bd", font=f_sub)
     draw.text((88, 332), "KYA Screening · MCP Security · Tool-Call Policy · FNOL · SOC 2 · CLM · RFQ", fill="#cbd5e1", font=f_sub)
-    draw.text((88, 512), "Zero Dependencies  ·  100% Local Browser Execution  ·  0 Trackers", fill="#10b981", font=f_foot)
+    draw.text((88, 512), "Zero Dependencies  ·  100% Local Browser Execution  ·  Cookie-Free", fill="#10b981", font=f_foot)
     img.save(out_path, format="PNG", optimize=True)
 
 
@@ -329,6 +361,11 @@ def build_index_html() -> str:
             f"</tr>"
         )
 
+    creator_org = {
+        "@type": "Organization",
+        "name": "US B2B AI & KYA Open Benchmarks",
+        "url": REPO_URL,
+    }
     datasets_ld = []
     for jf in sorted(BENCH_DIR.glob("*.json")):
         d = json.loads(jf.read_text(encoding="utf-8"))
@@ -338,6 +375,8 @@ def build_index_html() -> str:
                 "name": d["title"],
                 "description": f"Open-source US B2B benchmark dataset ({d['dataset_id']}) with interactive calculator at {d['interactive_calculator_url']}",
                 "url": f"{PAGES_URL}benchmarks/{jf.name}",
+                "creator": creator_org,
+                "spatialCoverage": "US",
                 "license": "https://opensource.org/licenses/MIT",
                 "isAccessibleForFree": True,
                 "distribution": [
@@ -349,6 +388,44 @@ def build_index_html() -> str:
                 ],
             }
         )
+    datasets_ld.extend(
+        [
+            {
+                "@type": "Dataset",
+                "name": "OWASP MCP Top 10 Security Controls & Baseline Policy Pack (2026)",
+                "description": "Independent open-source MCP gateway security baseline templates & zero-dependency validator paired with ModelContextGuard.com.",
+                "url": f"{MCP_REPO_URL}/blob/main/policies/mcp-asi02-coding-agent.json",
+                "creator": creator_org,
+                "spatialCoverage": "US",
+                "license": "https://opensource.org/licenses/MIT",
+                "isAccessibleForFree": True,
+                "distribution": [
+                    {
+                        "@type": "DataDownload",
+                        "encodingFormat": "application/json",
+                        "contentUrl": "https://raw.githubusercontent.com/AhmedHeshamC/mcp-security-policy-pack/main/policies/mcp-asi02-coding-agent.json",
+                    }
+                ],
+            },
+            {
+                "@type": "Dataset",
+                "name": "AI Agent Tool-Call Runtime Guardrail JSON Schema & ASI02 Pack (2026)",
+                "description": "Independent open-source JSON Schema and runtime policy templates for least-privilege AI agent tool-call guardrails paired with ToolCallSecurity.com.",
+                "url": "https://toolcallsecurity.com/schemas/mcp-policy-2026.schema.json",
+                "creator": creator_org,
+                "spatialCoverage": "US",
+                "license": "https://opensource.org/licenses/MIT",
+                "isAccessibleForFree": True,
+                "distribution": [
+                    {
+                        "@type": "DataDownload",
+                        "encodingFormat": "application/schema+json",
+                        "contentUrl": "https://toolcallsecurity.com/schemas/mcp-policy-2026.schema.json",
+                    }
+                ],
+            },
+        ]
+    )
 
     ld_catalog = {
         "@context": "https://schema.org",
@@ -356,13 +433,14 @@ def build_index_html() -> str:
         "name": "2026–2027 US B2B AI ROI, Agent Security & KYA Compliance Benchmarks",
         "description": "Open-source US B2B operational cost, Know Your Agent (KYA) payment compliance, OWASP MCP security, and AI ROI JSON/CSV datasets paired with 7 free client-side calculators.",
         "url": PAGES_URL,
+        "creator": creator_org,
         "image": f"{PAGES_URL}og-card.png",
         "license": "https://opensource.org/licenses/MIT",
         "dataset": datasets_ld,
     }
 
-    title = "2026–2027 US B2B AI ROI, Agent Security & KYA Benchmarks | Open JSON/CSV & Live Calculators"
-    desc = "Open-source US B2B operational cost, Know Your Agent (KYA) payment screening, OWASP MCP security, FNOL, SOC 2, Legal CLM & RFQ benchmark datasets + 7 free client-side calculators."
+    title = "2026 US B2B AI ROI, MCP Security & KYA Benchmarks"
+    desc = "Open-source 2026 US B2B JSON/CSV benchmarks for KYA payments, OWASP MCP security, FNOL, SOC 2, Legal CLM & RFQ paired with 7 free calculators."
 
     return f"""<!DOCTYPE html>
 <html lang="en-US">
@@ -372,6 +450,8 @@ def build_index_html() -> str:
   <title>{html.escape(title)}</title>
   <meta name="description" content="{html.escape(desc)}">
   <link rel="canonical" href="{PAGES_URL}">
+  <link rel="icon" href="./favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="US B2B AI &amp; KYA Open Benchmarks">
   <meta property="og:url" content="{PAGES_URL}">
@@ -829,7 +909,7 @@ def build_index_html() -> str:
     <section>
       <div class="hero-badge">2026–2027 US ENTERPRISE EDITION · ZERO-DEPENDENCY OPEN DATA</div>
       <h1>Open-Source US B2B AI ROI, Agent Security &amp; Know Your Agent (KYA) Benchmarks</h1>
-      <p class="hero-sub">Structured, machine-validated US operational cost, payment compliance, and agentic security datasets paired with seven 100% client-side interactive calculators and zero-tracker embeddable widgets for FinTech, AppSec, InsurTech, Legal, and Procurement teams.</p>
+      <p class="hero-sub">Structured, machine-validated US operational cost, payment compliance, and agentic security datasets paired with seven 100% client-side interactive calculators and cookie-free embeddable widgets for FinTech, AppSec, InsurTech, Legal, and Procurement teams.</p>
 
       <div class="kpi-grid">
         <div class="kpi-card"><span>Interactive Calculators</span><strong>7 Live Suites</strong></div>
@@ -841,13 +921,13 @@ def build_index_html() -> str:
 
     <section aria-label="Filter interactive benchmark suites">
       <div class="filter-bar">
-        <div class="pill-row" role="tablist">
-          <button type="button" class="filter-pill active" data-filter="all">All 7 Suites</button>
-          <button type="button" class="filter-pill" data-filter="fintech">FinTech &amp; KYA</button>
-          <button type="button" class="filter-pill" data-filter="security">AI Agent Security</button>
-          <button type="button" class="filter-pill" data-filter="insurtech">US InsurTech</button>
-          <button type="button" class="filter-pill" data-filter="compliance">SOC 2 &amp; Legal CLM</button>
-          <button type="button" class="filter-pill" data-filter="supplychain">Procurement RFQ</button>
+        <div class="pill-row" role="tablist" aria-label="Benchmark verticals">
+          <button type="button" class="filter-pill active" role="tab" aria-selected="true" data-filter="all">All 7 Suites</button>
+          <button type="button" class="filter-pill" role="tab" aria-selected="false" data-filter="fintech">FinTech &amp; KYA</button>
+          <button type="button" class="filter-pill" role="tab" aria-selected="false" data-filter="security">AI Agent Security</button>
+          <button type="button" class="filter-pill" role="tab" aria-selected="false" data-filter="insurtech">US InsurTech</button>
+          <button type="button" class="filter-pill" role="tab" aria-selected="false" data-filter="compliance">SOC 2 &amp; Legal CLM</button>
+          <button type="button" class="filter-pill" role="tab" aria-selected="false" data-filter="supplychain">Procurement RFQ</button>
         </div>
         <input type="search" id="hub-filter" class="search-input" placeholder="Filter by keyword (KYA, x402, MCP, FNOL, SOC 2...)" aria-label="Filter suites by keyword" maxlength="80">
       </div>
@@ -905,56 +985,93 @@ python3 tests/test_extreme_prejudice.py</pre>
     </footer>
   </main>
 
-  <script>
-  (function(){{
-    const RAW_CSV = {json.dumps(csv_text)};
-    const pills = Array.from(document.querySelectorAll(".filter-pill"));
-    const cards = Array.from(document.querySelectorAll(".suite-card"));
-    const searchEl = document.getElementById("hub-filter");
-    const emptyEl = document.getElementById("empty-msg");
-    let activeGroup = "all";
-
-    function applyFilter(){{
-      const q = String(searchEl.value || "").trim().toLowerCase().slice(0, 80);
-      let shown = 0;
-      cards.forEach(card => {{
-        const grp = card.getAttribute("data-group") || "";
-        const hay = card.getAttribute("data-search") || "";
-        const groupOk = (activeGroup === "all") || (grp === activeGroup);
-        const queryOk = !q || hay.indexOf(q) !== -1;
-        const vis = groupOk && queryOk;
-        card.hidden = !vis;
-        if (vis) shown++;
-      }});
-      emptyEl.hidden = shown > 0;
-    }}
-
-    pills.forEach(btn => {{
-      btn.addEventListener("click", function(){{
-        pills.forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        activeGroup = btn.getAttribute("data-filter") || "all";
-        applyFilter();
-      }});
-    }});
-
-    searchEl.addEventListener("input", applyFilter);
-
-    const copyBtn = document.getElementById("copy-csv-btn");
-    const copyMsg = document.getElementById("csv-copy-msg");
-    if (copyBtn && copyMsg) {{
-      copyBtn.addEventListener("click", function(){{
-        navigator.clipboard.writeText(RAW_CSV).then(function(){{
-          copyMsg.textContent = "Master summary_2026.csv copied to clipboard.";
-        }}).catch(function(){{
-          copyMsg.textContent = "Clipboard copy blocked by browser permissions — click 'Open CSV File' instead.";
-        }});
-      }});
-    }}
-  }})();
-  </script>
+  <script src="./app.js" defer></script>
 </body>
 </html>
+"""
+
+
+def build_app_js() -> str:
+    csv_text = (BENCH_DIR / "summary_2026.csv").read_text(encoding="utf-8")
+    return f"""(function(){{
+  const RAW_CSV = {json.dumps(csv_text)};
+  const pills = Array.from(document.querySelectorAll(".filter-pill"));
+  const cards = Array.from(document.querySelectorAll(".suite-card"));
+  const searchEl = document.getElementById("hub-filter");
+  const emptyEl = document.getElementById("empty-msg");
+  let activeGroup = "all";
+
+  function copyTextSafe(text, msgEl, okMsg, failMsg) {{
+    function fallbackCopy() {{
+      try {{
+        const ta = document.createElement("textarea");
+        ta.value = String(text || "");
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = Boolean(document.execCommand && document.execCommand("copy"));
+        document.body.removeChild(ta);
+        if (msgEl) msgEl.textContent = ok ? okMsg : failMsg;
+      }} catch (_err) {{
+        if (msgEl) msgEl.textContent = failMsg;
+      }}
+    }}
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {{
+      navigator.clipboard.writeText(String(text || "")).then(function(){{
+        if (msgEl) msgEl.textContent = okMsg;
+      }}).catch(fallbackCopy);
+    }} else {{
+      fallbackCopy();
+    }}
+  }}
+
+  function applyFilter(){{
+    const q = String((searchEl && searchEl.value) || "").trim().toLowerCase().slice(0, 80);
+    let shown = 0;
+    cards.forEach(function(card){{
+      const grp = card.getAttribute("data-group") || "";
+      const hay = card.getAttribute("data-search") || "";
+      const groupOk = (activeGroup === "all") || (grp === activeGroup);
+      const queryOk = !q || hay.indexOf(q) !== -1;
+      const vis = groupOk && queryOk;
+      card.hidden = !vis;
+      if (vis) shown++;
+    }});
+    if (emptyEl) emptyEl.hidden = shown > 0;
+  }}
+
+  pills.forEach(function(btn){{
+    btn.addEventListener("click", function(){{
+      pills.forEach(function(p){{
+        p.classList.remove("active");
+        p.setAttribute("aria-selected", "false");
+      }});
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      activeGroup = btn.getAttribute("data-filter") || "all";
+      applyFilter();
+    }});
+  }});
+
+  if (searchEl) searchEl.addEventListener("input", applyFilter);
+
+  const copyBtn = document.getElementById("copy-csv-btn");
+  const copyMsg = document.getElementById("csv-copy-msg");
+  if (copyBtn && copyMsg) {{
+    copyBtn.addEventListener("click", function(){{
+      copyTextSafe(
+        RAW_CSV,
+        copyMsg,
+        "Master summary_2026.csv copied to clipboard.",
+        "Clipboard copy blocked by browser permissions — click 'Open CSV File' instead."
+      );
+    }});
+  }}
+}})();
 """
 
 
@@ -966,6 +1083,8 @@ def build_404_html() -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>404 Page Not Found — US B2B AI &amp; KYA Open Benchmarks</title>
+  <link rel="icon" href="./favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <style>
     body {{ margin:0; font-family:system-ui,-apple-system,sans-serif; background:#07090f; color:#f3f6fc; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px; text-align:center; }}
     .card {{ max-width:520px; background:#0f1420; border:1px solid rgba(56,189,248,0.38); border-radius:16px; padding:32px 26px; }}
@@ -985,14 +1104,69 @@ def build_404_html() -> str:
 """
 
 
+def build_llms_txt() -> str:
+    suite_lines = "\n".join(f"- {s['url']} — {s['title']}" for s in SUITES)
+    ds_lines = "\n".join(
+        f"- {PAGES_URL}benchmarks/{jf.name}" for jf in sorted(BENCH_DIR.glob("*.json"))
+    )
+    return f"""# 2026 US B2B AI ROI, MCP Security & KYA Benchmarks
+> Open-source MIT-licensed US B2B operational cost, Know Your Agent (KYA) payment screening, OWASP MCP security, and AI ROI JSON/CSV datasets paired with 7 free client-side calculators.
+
+## Portal & Source
+- Live Data Portal: {PAGES_URL}
+- GitHub Repository: {REPO_URL}
+- Master CSV Rollup: {PAGES_URL}benchmarks/summary_2026.csv
+- Companion MCP Security Policy Pack: {MCP_REPO_URL}
+
+## JSON Benchmark Datasets
+{ds_lines}
+
+## Interactive US B2B Calculators (7 Suites)
+{suite_lines}
+
+## Disclaimer
+{LEGAL_DISCLAIMER}
+"""
+
+
+def build_sitemap_xml() -> str:
+    lastmod = "2026-12-29"
+    urls = [
+        (PAGES_URL, "weekly", "1.0"),
+        (f"{PAGES_URL}benchmarks/summary_2026.csv", "monthly", "0.8"),
+    ]
+    for jf in sorted(BENCH_DIR.glob("*.json")):
+        urls.append((f"{PAGES_URL}benchmarks/{jf.name}", "monthly", "0.8"))
+    entries = "\n".join(
+        f"""  <url>
+    <loc>{loc}</loc>
+    <lastmod>{lastmod}</lastmod>
+    <changefreq>{freq}</changefreq>
+    <priority>{prio}</priority>
+  </url>"""
+        for loc, freq, prio in urls
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + entries
+        + "\n</urlset>\n"
+    )
+
+
 def main() -> int:
     (REPO_ROOT / ".nojekyll").write_text("", encoding="utf-8")
+    render_favicons(REPO_ROOT)
     render_og_card_png(REPO_ROOT / "og-card.png")
     (REPO_ROOT / "index.html").write_text(build_index_html(), encoding="utf-8")
+    (REPO_ROOT / "app.js").write_text(build_app_js(), encoding="utf-8")
     (REPO_ROOT / "404.html").write_text(build_404_html(), encoding="utf-8")
-    print("PAGES_PORTAL_BUILT_OK: index.html, 404.html, og-card.png, .nojekyll")
+    (REPO_ROOT / "llms.txt").write_text(build_llms_txt(), encoding="utf-8")
+    (REPO_ROOT / "sitemap.xml").write_text(build_sitemap_xml(), encoding="utf-8")
+    print("PAGES_PORTAL_BUILT_OK: index.html, app.js, 404.html, favicon.ico, icon-192.png, og-card.png, llms.txt, sitemap.xml, .nojekyll")
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

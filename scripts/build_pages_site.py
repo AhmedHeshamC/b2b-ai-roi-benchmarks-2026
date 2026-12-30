@@ -464,7 +464,7 @@ def build_index_html() -> str:
   <meta name="twitter:title" content="{html.escape(title)}">
   <meta name="twitter:description" content="{html.escape(desc)}">
   <meta name="twitter:image" content="{PAGES_URL}og-card.png">
-  <script type="application/ld+json">{json.dumps(ld_catalog)}</script>
+  <script type="application/ld+json">{json.dumps(ld_catalog).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")}</script>
   <style>
     :root {{
       --bg: #07090f;

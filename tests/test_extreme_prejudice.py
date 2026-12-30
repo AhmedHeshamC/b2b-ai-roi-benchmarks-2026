@@ -161,8 +161,11 @@ def run_qa(check_live_links: bool = False) -> int:
         if not m_ld:
             fails.append("INDEX_MISSING_JSONLD")
         else:
+            ld_raw = m_ld.group(1)
+            if any(ch in ld_raw for ch in ("<", ">", "&")):
+                fails.append("INDEX_JSONLD_UNESCAPED_HTML_CHARS")
             try:
-                ld_obj = json.loads(m_ld.group(1))
+                ld_obj = json.loads(ld_raw)
                 if ld_obj.get("@type") != "DataCatalog":
                     fails.append(f"INDEX_BAD_JSONLD_TYPE: {ld_obj.get('@type')}")
                 if not ld_obj.get("creator"):
@@ -211,16 +214,47 @@ def run_qa(check_live_links: bool = False) -> int:
         if not e_dup:
             fails.append("ADVERSARIAL: duplicate JSON key was not rejected")
 
-        # 3c. Negative / overflow / inverted / non-USD / bare https / http_url / http_guide / bad_segments / formula notes / bad unit
+        # 3b2. Recursive prototype-pollution keys (__proto__, constructor, prototype) at top-level and nested
+        for proto_label, raw_mut in (
+            ("proto_top", lambda s: s.replace('"year": 2026', '"__proto__": {"polluted": true}, "year": 2026', 1)),
+            ("constructor_nested_metric", lambda s: s.replace('"unit": "minutes"', '"constructor": {"x": 1}, "unit": "minutes"', 1)),
+            ("prototype_nested_segment", lambda s: s.replace('"ai_containment_pct": 88', '"prototype": {"x": 1}, "ai_containment_pct": 88', 1)),
+        ):
+            pp = tdir / f"{proto_label}.json"
+            pp.write_text(raw_mut(json.dumps(sample)), encoding="utf-8")
+            ep, _ = vb.validate_dataset(pp)
+            if not ep:
+                fails.append(f"ADVERSARIAL: prototype-pollution key case {proto_label} was not rejected")
+
+        # 3c. Negative / overflow / inverted / non-USD / XSS / IMDS-SSRF / percent > 100 / segment currency / formula / bad unit
         for label, mut in (
             ("negative", lambda d: d["metrics"][0].update({"ai_low": -5.0})),
             ("overflow", lambda d: d["metrics"][0].update({"baseline_high": 1e308})),
             ("inverted", lambda d: d["metrics"][0].update({"baseline_low": 50.0, "baseline_high": 10.0})),
             ("bad_currency", lambda d: d.update({"currency": "GBP"})),
             ("non_usd_gbp_unit", lambda d: d["metrics"][0].update({"unit": "GBP_\u00a3"})),
+            ("non_usd_segment_gbp", lambda d: d["segments"][0].update({"segment": "UK Motor \u00a3500"})),
+            ("non_usd_segment_eur", lambda d: d["segments"][0].update({"segment": "EU Auto \u20ac200"})),
+            ("non_usd_segment_egp", lambda d: d["segments"][0].update({"segment": "Local 500 EGP"})),
+            ("percent_over_100_metric", lambda d: d["metrics"][2].update({"ai_high": 999999.0})),
+            ("percent_over_100_segment", lambda d: d["segments"][0].update({"ai_containment_pct": 150})),
+            ("xss_script_title", lambda d: d.update({"title": "Benchmarks <script>alert(1)</script>"})),
+            ("xss_close_script_notes", lambda d: d["metrics"][0].update({"notes": "Test </script><script>alert(1)</script>"})),
+            ("xss_svg_onload_label", lambda d: d["metrics"][0].update({"label": "<svg onload=alert(1)>"})),
+            ("xss_img_onerror_segment", lambda d: d["segments"][0].update({"segment": "<img src=x onerror=alert(1)>"})),
+            ("xss_event_handler_attr", lambda d: d["metrics"][0].update({"notes": "foo onerror=alert(1)"})),
+            ("xss_extra_field", lambda d: d.update({"extra_meta": "<!-- comment -->"})),
             ("formula_injection_in_notes", lambda d: d["metrics"][0].update({"notes": "=cmd|' /C calc'!A0"})),
             ("bare_https_scheme_no_host", lambda d: d.update({"interactive_calculator_url": "https://"})),
             ("https_no_dot_host", lambda d: d.update({"embed_url": "https://localhost/embed/"})),
+            ("https_localhost_localdomain_guide", lambda d: d.update({"guides": ["https://localhost.localdomain/guide/"]})),
+            ("https_imds_aws_guide", lambda d: d.update({"guides": ["https://169.254.169.254/latest/meta-data/"]})),
+            ("https_imds_gcp_guide", lambda d: d.update({"guides": ["https://metadata.google.internal/computeMetadata/v1/"]})),
+            ("https_imds_azure_guide", lambda d: d.update({"guides": ["https://metadata.azure.com/metadata/instance"]})),
+            ("https_loopback_127_guide", lambda d: d.update({"guides": ["https://127.0.0.1/admin/"]})),
+            ("https_loopback_127_0_0_2_calc", lambda d: d.update({"interactive_calculator_url": "https://127.0.0.2/"})),
+            ("https_rebinding_nip_io_guide", lambda d: d.update({"guides": ["https://169.254.169.254.nip.io/meta/"]})),
+            ("https_rebinding_rbndr_embed", lambda d: d.update({"embed_url": "https://7f000001.a9fea9fe.rbndr.us/embed/"})),
             ("http_url", lambda d: d.update({"embed_url": "http://fnolagent.com/embed/"})),
             ("http_guide", lambda d: d.update({"guides": ["http://fnolagent.com/guide/"]})),
             ("bad_segment_type", lambda d: d.update({"segments": ["not-a-dict"]})),
@@ -246,8 +280,8 @@ def run_qa(check_live_links: bool = False) -> int:
         if not any("duplicate dataset_id" in e for e in vb.validate_directory(dup_dir)):
             fails.append("ADVERSARIAL: duplicate dataset_id across JSON files was not rejected")
 
-        # 3d. Adversarial CSV checks (duplicate row, corrupted unit, corrupted label, extra col formula injection, formula cell)
-        for csv_case in ("duplicate_row", "bad_unit", "bad_label", "extra_col_formula", "formula_in_label"):
+        # 3d. Adversarial CSV checks (duplicate row, corrupted unit, corrupted label, extra col formula injection, formula cell, XSS cell)
+        for csv_case in ("duplicate_row", "bad_unit", "bad_label", "extra_col_formula", "formula_in_label", "xss_in_label"):
             cdir = tdir / f"csv_{csv_case}"
             cdir.mkdir()
             (cdir / "fnol_us_pc_2026.json").write_text(json.dumps(sample), encoding="utf-8")
@@ -262,6 +296,8 @@ def run_qa(check_live_links: bool = False) -> int:
                 fnol_lines[1] = fnol_lines[1] + ",=1+1"
             elif csv_case == "formula_in_label":
                 fnol_lines[1] = fnol_lines[1].replace("Average FNOL Intake Handle Time", "@SUM(1+1)")
+            elif csv_case == "xss_in_label":
+                fnol_lines[1] = fnol_lines[1].replace("Average FNOL Intake Handle Time", "<script>alert(1)</script>")
             (cdir / "summary_2026.csv").write_text("\n".join(fnol_lines) + "\n", encoding="utf-8")
             ec = vb.validate_directory(cdir)
             if not ec:

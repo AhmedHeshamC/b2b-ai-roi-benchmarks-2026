@@ -1,8 +1,8 @@
-# 2026 US B2B AI ROI & Cost Benchmarks (Open JSON & CSV Datasets)
+# 2027 US B2B AI ROI & Cost Benchmarks (Open JSON & CSV Datasets)
 
-Open-source, structured **2026 US B2B operational cost, compliance & AI ROI reference datasets** (`JSON` + `CSV`, zero dependencies) covering five high-budget enterprise workflow categories:
+Open-source, structured **2027 US B2B operational cost, compliance & AI ROI reference datasets** (`JSON` + `CSV`, zero dependencies) covering five high-budget enterprise workflow categories:
 
-| Category | Dataset File | Key 2026 US Benchmark | Free Interactive Calculator |
+| Category | Dataset File | Key 2027 US Benchmark | Free Interactive Calculator |
 | :--- | :--- | :--- | :--- |
 | **FinTech & Agentic Payments KYA Screening** | [`benchmarks/kya_agentic_payments_2026.json`](benchmarks/kya_agentic_payments_2026.json) | `28–55 bps` unscreened vs. `5–12 bps` KYA-verified agent dispute loss · `$245k–$370k` DIY vs. `$28k–$75k` KYA API TCO | [KYAScreening.com](https://kyascreening.com/) ([Embed](https://kyascreening.com/embed/) · [2027 Kit](https://kyascreening.com/#toolkit)) |
 | **US P&C Insurance FNOL Voice AI** | [`benchmarks/fnol_us_pc_2026.json`](benchmarks/fnol_us_pc_2026.json) | `12.3 min` human vs. `5.8 min` Voice AI intake · `40%–60%` cost-per-claim drop · `65%–82%` routine containment | [FNOLAgent.com](https://fnolagent.com/) ([Embed](https://fnolagent.com/embed/) · [2027 Kit](https://fnolagent.com/#toolkit)) |

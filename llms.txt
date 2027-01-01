@@ -1,4 +1,4 @@
-# 2026 US B2B AI ROI, MCP Security & KYA Benchmarks
+# 2027 US B2B AI ROI, MCP Security & KYA Benchmarks
 > Open-source MIT-licensed US B2B operational cost, Know Your Agent (KYA) payment screening, OWASP MCP security, and AI ROI JSON/CSV datasets paired with 7 free client-side calculators.
 
 ## Portal & Source

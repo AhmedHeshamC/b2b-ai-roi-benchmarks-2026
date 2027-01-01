@@ -53,7 +53,7 @@ SUITES: list[dict] = [
         "group": "security",
         "badge": "OWASP MCP TOP 10 · INTERACTIVE SECURITY AUDITOR",
         "title": "Model Context Protocol (MCP) Server Security Posture Auditor",
-        "desc": "Evaluate enterprise MCP gateways, OAuth 2.1 token audience controls, tool-poisoning defenses, and rootless sandbox boundaries against 2026 OWASP MCP guidance.",
+        "desc": "Evaluate enterprise MCP gateways, OAuth 2.1 token audience controls, tool-poisoning defenses, and rootless sandbox boundaries against 2027 OWASP MCP guidance.",
         "accent": "#06b6d4",
         "soft": "rgba(6,182,212,0.14)",
         "border": "rgba(6,182,212,0.38)",
@@ -116,7 +116,7 @@ SUITES: list[dict] = [
             ("Routine Claim Containment", "65%–82% Elastic 24/7 Intake"),
         ],
         "guides": [
-            ("2026 US Voice AI FNOL Benchmarks", "https://fnolagent.com/fnol-voice-ai-benchmarks-2026/"),
+            ("2027 US Voice AI FNOL Benchmarks", "https://fnolagent.com/fnol-voice-ai-benchmarks-2026/"),
             ("Auto Insurance Voice AI FNOL ROI", "https://fnolagent.com/auto-insurance-fnol-voice-ai-roi/"),
             ("MGA & TPA Cost-Per-Claim Math", "https://fnolagent.com/mga-tpa-fnol-cost-per-claim-benchmark/"),
         ],
@@ -283,7 +283,7 @@ def render_og_card_png(out_path: Path) -> None:
     f_foot = load_font(22, True)
 
     draw.text((88, 92), "OPEN-SOURCE US B2B BENCHMARKS · JSON + CSV + LIVE TOOLS", fill="#38bdf8", font=f_badge)
-    draw.text((88, 148), "2026–2027 Enterprise AI ROI,", fill="#f8fafc", font=f_title)
+    draw.text((88, 148), "2027 Enterprise AI ROI,", fill="#f8fafc", font=f_title)
     draw.text((88, 206), "Agent Security & KYA Benchmarks", fill="#f8fafc", font=f_title)
     draw.text((88, 286), "7 Client-Side Calculators · 5 Validated US Datasets · MIT License", fill="#9aa7bd", font=f_sub)
     draw.text((88, 332), "KYA Screening · MCP Security · Tool-Call Policy · FNOL · SOC 2 · CLM · RFQ", fill="#cbd5e1", font=f_sub)
@@ -392,7 +392,7 @@ def build_index_html() -> str:
         [
             {
                 "@type": "Dataset",
-                "name": "MCP Agent Tool-Call Security Controls & Baseline Policy Pack (2026)",
+                "name": "MCP Agent Tool-Call Security Controls & Baseline Policy Pack (2027)",
                 "description": "Independent open-source MCP gateway security baseline templates & zero-dependency validator paired with ModelContextGuard.com.",
                 "url": f"{MCP_REPO_URL}/blob/main/policies/mcp-asi02-coding-agent.json",
                 "creator": creator_org,
@@ -409,7 +409,7 @@ def build_index_html() -> str:
             },
             {
                 "@type": "Dataset",
-                "name": "AI Agent Tool-Call Runtime Guardrail JSON Schema & ASI02 Pack (2026)",
+                "name": "AI Agent Tool-Call Runtime Guardrail JSON Schema & ASI02 Pack (2027)",
                 "description": "Independent open-source JSON Schema and runtime policy templates for least-privilege AI agent tool-call guardrails paired with ToolCallSecurity.com.",
                 "url": "https://toolcallsecurity.com/schemas/mcp-policy-2026.schema.json",
                 "creator": creator_org,
@@ -430,7 +430,7 @@ def build_index_html() -> str:
     ld_catalog = {
         "@context": "https://schema.org",
         "@type": "DataCatalog",
-        "name": "2026–2027 US B2B AI ROI, Agent Security & KYA Compliance Benchmarks",
+        "name": "2027 US B2B AI ROI, Agent Security & KYA Compliance Benchmarks",
         "description": "Open-source US B2B operational cost, Know Your Agent (KYA) payment compliance, OWASP MCP security, and AI ROI JSON/CSV datasets paired with 7 free client-side calculators.",
         "url": PAGES_URL,
         "creator": creator_org,
@@ -439,8 +439,8 @@ def build_index_html() -> str:
         "dataset": datasets_ld,
     }
 
-    title = "2026 US B2B AI ROI, MCP Security & KYA Benchmarks"
-    desc = "Open-source 2026 US B2B JSON/CSV benchmarks for KYA payments, OWASP MCP security, FNOL, SOC 2, Legal CLM & RFQ paired with 7 free calculators."
+    title = "2027 US B2B AI ROI, MCP Security & KYA Benchmarks"
+    desc = "Open-source 2027 US B2B JSON/CSV benchmarks for KYA payments, OWASP MCP security, FNOL, SOC 2, Legal CLM & RFQ paired with 7 free calculators."
 
     return f"""<!DOCTYPE html>
 <html lang="en-US">
@@ -908,7 +908,7 @@ def build_index_html() -> str:
 
   <main class="wrap">
     <section>
-      <div class="hero-badge">2026–2027 US ENTERPRISE EDITION · ZERO-DEPENDENCY OPEN DATA</div>
+      <div class="hero-badge">2027 US ENTERPRISE EDITION · ZERO-DEPENDENCY OPEN DATA</div>
       <h1>Open-Source US B2B AI ROI, Agent Security &amp; Know Your Agent (KYA) Benchmarks</h1>
       <p class="hero-sub">Structured, machine-validated US operational cost, payment compliance, and agentic security datasets paired with seven 100% client-side interactive calculators and cookie-free embeddable widgets for FinTech, AppSec, InsurTech, Legal, and Procurement teams.</p>
 
@@ -1110,7 +1110,7 @@ def build_llms_txt() -> str:
     ds_lines = "\n".join(
         f"- {PAGES_URL}benchmarks/{jf.name}" for jf in sorted(BENCH_DIR.glob("*.json"))
     )
-    return f"""# 2026 US B2B AI ROI, MCP Security & KYA Benchmarks
+    return f"""# 2027 US B2B AI ROI, MCP Security & KYA Benchmarks
 > Open-source MIT-licensed US B2B operational cost, Know Your Agent (KYA) payment screening, OWASP MCP security, and AI ROI JSON/CSV datasets paired with 7 free client-side calculators.
 
 ## Portal & Source
@@ -1131,7 +1131,7 @@ def build_llms_txt() -> str:
 
 
 def build_sitemap_xml() -> str:
-    lastmod = "2026-12-29"
+    lastmod = "2027-01-01"
     urls = [
         (PAGES_URL, "weekly", "1.0"),
         (f"{PAGES_URL}benchmarks/summary_2026.csv", "monthly", "0.8"),
